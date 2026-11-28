@@ -30,10 +30,10 @@ writes `~/.config`. To change the speakers of a zone, copy `/usr/share/a3-engine
 variant) to `~/.config/a3/engine/spatial/`, edit the decoder JSON and parameters, and restart the
 bench; the ports follow the files.
 
-**Initialise the submodule** (non-recursive; its nested submodules are never used):
+**Initialise the submodule** (non-recursive; its nested submodules are never used). It comes from our mirror `a3-audio/IEMPluginSuite` of IEM's `git.iem.at/audioplugins/IEMPluginSuite` (GPL-3.0): their server answered HTTP 500 on clones for hours on 2026-11-28 and stopped every package build:
 `git submodule update --init third_party/IEMPluginSuite`. In a worktree without network, take it from
 the main checkout:
-`git -C <worktree> -c protocol.file.allow=always -c url./home/aaa/a3-system/a3-engine/third_party/IEMPluginSuite.insteadOf=https://git.iem.at/audioplugins/IEMPluginSuite.git submodule update --init third_party/IEMPluginSuite`.
+`git -C <worktree> -c protocol.file.allow=always -c url./home/aaa/a3-system/a3-engine/third_party/IEMPluginSuite.insteadOf=https://github.com/a3-audio/IEMPluginSuite.git submodule update --init third_party/IEMPluginSuite`.
 
 **Null tests** (opt-in, they need IEM's installed 1.15 VST3s): configure with
 `-DA3_ENGINE_IEM_NULLTESTS=ON` in `build-nulltests/`. Result of 2026-10-17: MultiEncoder

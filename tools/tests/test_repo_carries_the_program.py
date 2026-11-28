@@ -20,7 +20,7 @@ ENGINE_COMMITS = (
     "019d4da855d51a7faef4b9d3b1cf9d9f5194a69d",
 )
 IEM_PATH = "third_party/IEMPluginSuite"
-IEM_URL = "https://git.iem.at/audioplugins/IEMPluginSuite.git"
+IEM_URL = "https://github.com/a3-audio/IEMPluginSuite.git"
 IEM_COMMIT = "d9e0a9aac011ab1a1edfea1d5920918f159a5851"
 CORE_TAG_COMMIT = "568ec01bb27426f85f31a2a5a9f89a2a8c9644f6"
 
