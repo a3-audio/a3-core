@@ -12,7 +12,8 @@ The beat-analyzer, [a3-beat-analyzer](https://github.com/a3-audio/a3-beat-analyz
 is this repository's submodule `a3-beat-analyzer` (since 2026-10-31) and ships
 as the package `beat-analyzer`; `git submodule update --init a3-beat-analyzer`
 checks it out.
-The C++ build needs only `third_party/IEMPluginSuite`, not the beat-analyzer.
+The C++ build needs only `third_party/a3-library` (and, inside it, its `third_party/IEMPluginSuite`),
+not the beat-analyzer.
 
 ![Four StemDecks around the A³ desk and A³ Motion, each deck playing its own track](https://a3-audio.github.io/img/a3-setup.jpg)
 

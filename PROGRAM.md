@@ -9,7 +9,7 @@ No A³ device runs this engine yet; REAPER remains the audio engine of A³ Core.
 ## Plan 3: the spatial half
 
 Built: IEM's MultiEncoder and SimpleDecoder/BinauralDecoder compiled from the submodule as nodes
-(`src/iem-adapter/`, `src/iem-nodes/`), the `SpatialBus` (order 3, SN3D, 16 channels: encoder, then
+(`src/iem-adapter/`, `src/iem-nodes/` in a3-library), the `SpatialBus` (order 3, SN3D, 16 channels: encoder, then
 the rec, main and booth decoders), and the bench's spatial ports next to Plan 2's (12 with the
 default data, 14 with the REAPER 6.1 booth variant; the count follows the files): `rec_L`, `rec_R`,
 `<zone>_sub` (only when the zone has a sub) and `<zone>_top_1…N` for main and booth. Channel
@@ -30,10 +30,15 @@ writes `~/.config`. To change the speakers of a zone, copy `/usr/share/a3-engine
 variant) to `~/.config/a3/engine/spatial/`, edit the decoder JSON and parameters, and restart the
 bench; the ports follow the files.
 
-**Initialise the submodule** (non-recursive; its nested submodules are never used). It comes from our mirror `a3-audio/IEMPluginSuite` of IEM's `git.iem.at/audioplugins/IEMPluginSuite` (GPL-3.0): their server answered HTTP 500 on clones for hours on 2026-11-28 and stopped every package build:
-`git submodule update --init third_party/IEMPluginSuite`. In a worktree without network, take it from
-the main checkout:
-`git -C <worktree> -c protocol.file.allow=always -c url./home/aaa/a3-system/a3-engine/third_party/IEMPluginSuite.insteadOf=https://github.com/a3-audio/IEMPluginSuite.git submodule update --init third_party/IEMPluginSuite`.
+**Initialise the submodules** (never `--recursive`; IEM's own nested submodules are never used). Since 2026-11-28 the
+code a3-core shares with StemDeck (gain laws, link planning, delay parameters, the IEM nodes and their patches) is the
+submodule `third_party/a3-library` ([a3-audio/a3-library](https://github.com/a3-audio/a3-library)), and IEM is that
+library's submodule, from our mirror `a3-audio/IEMPluginSuite` of IEM's `git.iem.at/audioplugins/IEMPluginSuite`
+(GPL-3.0): their server answered HTTP 500 on clones for hours on 2026-11-28 and stopped every package build:
+`git submodule update --init third_party/a3-library && git -C third_party/a3-library submodule update --init third_party/IEMPluginSuite`.
+In a worktree without network, take both from the main checkout:
+`git -C <worktree> -c protocol.file.allow=always -c url./home/aaa/a3-system/a3-core/third_party/a3-library.insteadOf=https://github.com/a3-audio/a3-library.git submodule update --init third_party/a3-library`, then
+`git -C <worktree>/third_party/a3-library -c protocol.file.allow=always -c url./home/aaa/a3-system/a3-core/third_party/a3-library/third_party/IEMPluginSuite.insteadOf=https://github.com/a3-audio/IEMPluginSuite.git submodule update --init third_party/IEMPluginSuite`.
 
 **Null tests** (opt-in, they need IEM's installed 1.15 VST3s): configure with
 `-DA3_ENGINE_IEM_NULLTESTS=ON` in `build-nulltests/`. Result of 2026-10-17: MultiEncoder
@@ -77,7 +82,7 @@ libraries JUCE would `dlopen` for a window are not needed.
 - **The delay page (AUX-RTN).** Core's `aux-return.delay.beat/feedback/color/spread` set IEM's
   DualDelay: BEAT with the tempo to delayBPM × delayMult, FEEDBK to the direct and cross feedback (a
   30 ms ramp), both on the audio thread; COLOR to the in-loop filters and SPREAD to ± yaw, glided on the
-  control tick. The rules and constants are `src/a3-delay/DelayParameters.h` (plain C++, library
+  control tick. The rules and constants are `src/a3-delay/DelayParameters.h` in a3-library (plain C++, library
   `a3-delay`, shared with Core). The engine owns the delay (R15): rotate mode, pitch and roll 0, and no
   `delayModulation` of what it sets, whatever a saved spatial directory or `engine.json` says; when that
   overrides a saved value it says so once at start, in `--check-config` and on STATUS. A delay-time
@@ -300,7 +305,7 @@ seconds. PipeWire's `system:*` is whatever the default sink and source are (`jac
 the AES67 receiver `AES67 deck C` and the AES67 sender: the engine linked deck C to analog 1-8 and main into the
 sender, and when the Scarlett came back nothing removed those links.
 
-**The rule** (`src/a3-links/LinkPlan.h`): the engine owns every link that has one of its own ports at one end,
+**The rule** (`src/a3-links/LinkPlan.h`, in a3-library): the engine owns every link that has one of its own ports at one end,
 except a link whose other end belongs to a client that links itself to the engine: `StemDeck-<X>` (it links its
 recorder from `a3-engine:rec_L/R`) and `beat-analyzer`. Once a second (and at once when a port comes or goes) it
 makes what the plan wants and removes every owned link the plan does not name, whoever made it; links between two
@@ -677,7 +682,9 @@ unchanged upstream Airwindows plugins in `tests/engine/reference/` (MIT, test-on
 `python3 -m unittest discover -s tests/packaging` (set `A3_SCRATCH` to a roomy directory if `/tmp`
 is small).
 
-- `tests/engine/data/curves-golden.json` is a copy from a3-core (commit 50e7997).
+- The tests of what moved to a3-library (gain laws, PurestGain, link planning, delay parameters, the IEM nodes, the
+  Layout parser, the patched DualDelay on its own) run there (`third_party/a3-library/test.sh`); `curves-golden.json`
+  went with them.
 - `tests/engine/data/a3-osc.json` is a copy of the OSC truth from a3-core's branch
   `feat/plan-4b-engine-mode` (commit 63cdcbe: the engine's words `channel.source`, `aux-return.source`,
   `aux-return.cue`, `delay.bpm`, `engine.open`, `engine.hello`, and what `engine.osc` carries). The
@@ -704,13 +711,13 @@ names in `tests/core` and `tests/engine`. See `tools/parity/README.md`.
 ## Third-party code and data
 
 - **IEM Plug-in Suite** (Institute of Electronic Music and Acoustics, Graz), GPL-3.0-or-later,
-  v1.16.0, a git submodule at `third_party/IEMPluginSuite`, compiled from source; no file in it is
-  edited (its own nested submodules are not used). One plug-in is patched in the build tree:
-  `patches/iem/DualDelay-crossfade.patch` (a delay-time jump crossfades instead of gliding) is applied at
-  configure time to a copy of `DualDelay/Source` under the build directory, and configure stops,
-  naming the patch, when it no longer applies. Initialise it with
-  `git submodule update --init third_party/IEMPluginSuite` (not `--recursive`); CMake stops with that
-  message when it is missing.
+  v1.16.0, a git submodule of a3-library at `third_party/a3-library/third_party/IEMPluginSuite`, compiled
+  from source; no file in it is edited (its own nested submodules are not used). Plug-ins are patched in the
+  build tree: a3-library's `patches/iem/DualDelay-crossfade.patch` (a delay-time jump crossfades instead of
+  gliding) is applied at configure time to a copy of `DualDelay/Source` under the build directory, and
+  configure stops, naming the patch, when it no longer applies. Initialise both with
+  `git submodule update --init third_party/a3-library && git -C third_party/a3-library submodule update --init third_party/IEMPluginSuite`
+  (not `--recursive`); CMake stops with that message when either is missing.
 - **KU100 HRIR data** in IEM's BinauralDecoder (`BinauralDecoder/Source/IRs/*.wav`, `EQ/*.wav`),
   GPL-3.0-or-later AND CC BY 3.0: HRIR data: Benjamin Bernschütz, TH Köln, "A Spherical Far Field HRIR/HRTF Compilation of the Neumann KU 100", Proceedings of the 40th Italian (AIA) Annual Conference on Acoustics and the 39th German Annual Conference on Acoustics (DAGA), Merano 2013; dataset https://zenodo.org/records/3928297, licensed CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Binaural IRs rendered from it by IEM (MagLS); headphone EQs by Benjamin Bernschütz.
 - **Roboto** fonts (Google, Apache-2.0), embedded with IEM's editors, never shown.
