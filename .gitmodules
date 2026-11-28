@@ -1,7 +1,6 @@
-[submodule "third_party/IEMPluginSuite"]
-	path = third_party/IEMPluginSuite
-	url = https://github.com/a3-audio/IEMPluginSuite.git
-
 [submodule "a3-beat-analyzer"]
 	path = a3-beat-analyzer
 	url = ../a3-beat-analyzer.git
+[submodule "third_party/a3-library"]
+	path = third_party/a3-library
+	url = https://github.com/a3-audio/a3-library.git

@@ -4,8 +4,8 @@
 
 The program (Core, engine, window) used to live in a3-engine. Its history was
 merged into this repository with hashes kept, so these checks pin what that
-merge must leave behind: the history, the build entry points, the one
-submodule, the version count from a3-core's tag, and the licence map.
+merge must leave behind: the history, the build entry points, the
+submodules, the version count from a3-core's tag, and the licence map.
 """
 
 import os
@@ -19,8 +19,10 @@ ENGINE_COMMITS = (
     "70ccc5789287ca409885f990c5758ccd02e52ce6",
     "019d4da855d51a7faef4b9d3b1cf9d9f5194a69d",
 )
-IEM_PATH = "third_party/IEMPluginSuite"
-IEM_URL = "https://github.com/a3-audio/IEMPluginSuite.git"
+LIBRARY_PATH = "third_party/a3-library"
+LIBRARY_URL = "https://github.com/a3-audio/a3-library.git"
+# IEM is a3-library's submodule since 2026-11-28 (the code shared with StemDeck moved there).
+IEM_PATH = LIBRARY_PATH + "/third_party/IEMPluginSuite"
 IEM_COMMIT = "d9e0a9aac011ab1a1edfea1d5920918f159a5851"
 CORE_TAG_COMMIT = "568ec01bb27426f85f31a2a5a9f89a2a8c9644f6"
 
@@ -47,17 +49,22 @@ class RepoCarriesTheProgramTest(unittest.TestCase):
             self.assertTrue(path.is_file(), script)
             self.assertTrue(os.access(path, os.X_OK), script + " not executable")
 
-    def test_iem_and_the_beat_analyzer_are_the_only_submodules(self):
+    def test_a3_library_and_the_beat_analyzer_are_the_only_submodules(self):
         # The beat-analyzer joined on 2026-10-31, a sibling in the a3-audio
-        # organisation; the build reads only IEM.
+        # organisation; the build reads only a3-library, which carries IEM.
+        # The forge builder finds a submodule's repo by its URL's last element.
         modules = (ROOT / ".gitmodules").read_text()
         self.assertEqual(modules.count("path = "), 2)
-        self.assertIn("path = " + IEM_PATH, modules)
-        self.assertIn("url = " + IEM_URL, modules)
+        self.assertIn("path = " + LIBRARY_PATH + "\n\turl = " + LIBRARY_URL, modules)
         self.assertIn("path = a3-beat-analyzer\n\turl = ../a3-beat-analyzer.git", modules)
-        entry = git("ls-tree", "HEAD", IEM_PATH).stdout.split()
-        self.assertEqual(entry[:3], ["160000", "commit", IEM_COMMIT])
+        self.assertEqual(git("ls-tree", "HEAD", LIBRARY_PATH).stdout.split()[:2], ["160000", "commit"])
         self.assertEqual(git("ls-tree", "HEAD", "a3-beat-analyzer").stdout.split()[:2], ["160000", "commit"])
+
+    @unittest.skipUnless((ROOT / LIBRARY_PATH / ".git").exists(), "a3-library is not checked out")
+    def test_the_library_pins_iem_at_its_known_commit(self):
+        entry = subprocess.run(("git", "-C", str(ROOT / LIBRARY_PATH), "ls-tree", "HEAD", "third_party/IEMPluginSuite"),
+                               capture_output=True, text=True).stdout.split()
+        self.assertEqual(entry[:3], ["160000", "commit", IEM_COMMIT])
 
     def test_versions_count_from_a3_cores_tag(self):
         described = git("describe", "--tags", "--long", "--match", "v*", "HEAD")

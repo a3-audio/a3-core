@@ -14,8 +14,13 @@ endif()
 
 find_package(JUCE CONFIG REQUIRED)
 
-if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/third_party/IEMPluginSuite/MultiEncoder/Source/PluginProcessor.cpp)
-    message(FATAL_ERROR "third_party/IEMPluginSuite is not initialised: git submodule update --init third_party/IEMPluginSuite (not --recursive)")
+# a3-library (the code a3-core shares with StemDeck) carries IEM as its own submodule; neither is recursive.
+set(A3_LIBRARY_INIT "git submodule update --init third_party/a3-library && git -C third_party/a3-library submodule update --init third_party/IEMPluginSuite (not --recursive)")
+if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/third_party/a3-library/CMakeLists.txt)
+    message(FATAL_ERROR "third_party/a3-library is not initialised: ${A3_LIBRARY_INIT}")
+endif()
+if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/third_party/a3-library/third_party/IEMPluginSuite/MultiEncoder/Source/PluginProcessor.cpp)
+    message(FATAL_ERROR "third_party/a3-library/third_party/IEMPluginSuite is not initialised: ${A3_LIBRARY_INIT}")
 endif()
 
 # After the checks of what the tree itself needs: JUCE's FFT has to carry the real-time patch (see the file).
@@ -49,15 +54,12 @@ target_link_libraries(a3-engine-juce PUBLIC PkgConfig::FFTW3F)
 target_compile_definitions(a3-engine-juce INTERFACE $<TARGET_PROPERTY:a3-engine-juce,COMPILE_DEFINITIONS>)
 target_include_directories(a3-engine-juce INTERFACE $<TARGET_PROPERTY:a3-engine-juce,INCLUDE_DIRECTORIES>)
 
-include(cmake/A3IemNodes.cmake)
-include(third_party/IEMPluginSuite/Versions.cmake)   # only set()s the plug-in versions
-a3_add_iem_nodes("" a3-engine-juce)
-
-# The delay page's values as DualDelay's parameters: plain C++, no JUCE and no engine headers, so
-# Core (the beat it announces, R16), the engine and the patched DualDelay share one rule.
-add_library(a3-delay STATIC src/a3-delay/DelayParameters.cpp)
-target_include_directories(a3-delay PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_options(a3-delay PRIVATE -Wall -Wextra -Werror=switch)
+# The shared library, built on this program's JUCE (FFTW, ALSA): a3-engine-core (Laws, PurestGain),
+# a3-delay (the delay page's values, R16), a3-links (link planning, JackLinker) and a3-iem (the IEM
+# nodes), plus the function a3_add_iem_nodes for a second JUCE build (the null tests below).
+set(A3_LIBRARY_ONLY ON)
+set(A3_LIBRARY_JUCE_TARGET a3-engine-juce)
+add_subdirectory(third_party/a3-library)
 
 # The one clock (src/a3-clock/ClockSteering.h): steering the Core's PTP hardware clock from the
 # Scarlett. The loop and the measurements are plain C++; the status file and the daemon use juce_core.
@@ -67,23 +69,17 @@ target_include_directories(a3-clock PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/a3-cl
 target_link_libraries(a3-clock PUBLIC a3-engine-juce)
 target_compile_options(a3-clock PRIVATE -Wall -Wextra -Werror=switch)
 
-add_library(a3-engine STATIC src/a3-engine/Laws.cpp src/a3-engine/PurestGain.cpp
+add_library(a3-engine STATIC
     src/a3-engine/SmoothEQ3.cpp src/a3-engine/Isolator3.cpp src/a3-engine/Meters.cpp src/a3-engine/DjFilter.cpp
     src/a3-engine/ChannelStrip.cpp src/a3-engine/DeckStrip.cpp src/a3-engine/ChannelSelect.cpp src/a3-engine/SpatialConfig.cpp src/a3-engine/SpatialBus.cpp src/a3-engine/AmbiEncoderBus.cpp src/a3-engine/EngineConfig.cpp
     src/a3-engine/DelayModulation.cpp src/a3-engine/EngineStages.cpp src/a3-engine/OutputGate.cpp src/a3-engine/Engine.cpp
     src/a3-engine/VuTaps.cpp src/a3-engine/VuBundles.cpp src/a3-engine/DeckLetters.cpp src/a3-engine/DecoderSummary.cpp)
 target_include_directories(a3-engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/a3-engine)
-target_link_libraries(a3-engine PUBLIC a3-engine-juce a3-iem a3-delay)
+target_link_libraries(a3-engine PUBLIC a3-engine-juce a3-engine-core a3-iem a3-delay)
 target_compile_options(a3-engine PRIVATE -Wall -Wextra -Werror=switch)
 
-# The link planning and the JACK linker: juce_core and libjack only, no engine headers, so another
-# JACK client (StemDeck) can compile the same three files.
-find_package(PkgConfig REQUIRED)
+# libjack for the app and the bench (a3-links brings its own from a3-library).
 pkg_check_modules(JACK REQUIRED IMPORTED_TARGET jack)
-add_library(a3-links STATIC src/a3-links/LinkPlan.cpp src/a3-links/LinkMap.cpp src/a3-links/JackLinker.cpp)
-target_include_directories(a3-links PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(a3-links PUBLIC a3-engine-juce PkgConfig::JACK)
-target_compile_options(a3-links PRIVATE -Wall -Wextra -Werror=switch)
 
 add_subdirectory(bench)
 add_subdirectory(app)

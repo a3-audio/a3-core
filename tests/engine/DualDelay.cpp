@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Raphael Eismann
 // SPDX-License-Identifier: GPL-3.0-or-later
+// The patched DualDelay node under the engine's own code: DelayLoop's tempo and SpatialConfig's order.
+// The node's cases that need only a3-library moved there (third_party/a3-library/tests/DualDelay.cpp).
 #include <gtest/gtest.h>
-#include <cstdlib>
-#include <unistd.h>
 #include "DelayModulation.h"
 #include "IemNode.h"
 #include "SpatialConfig.h"
@@ -10,15 +10,9 @@
 
 namespace
 {
-using Channels = std::vector<std::vector<float>>;
 constexpr int busChannels = 16;
 constexpr double sampleRate = 44100.0;
 constexpr int blockSize = 64;
-
-juce::var shippedFx()
-{
-    return juce::JSON::parse (a3test::shippedSpatialDirectory.getChildFile ("fx.parameters.json").loadFileAsString());
-}
 
 std::unique_ptr<a3::IemNode> makeDualDelay()
 {
@@ -73,24 +67,6 @@ size_t firstEchoAt (float bpm)
 }
 }
 
-TEST (DualDelay, NeverListensForOscAndWritesNothingUnderHome)
-{
-    const auto fakeHome = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("dualdelay-home-test-" + juce::String (getpid()));
-    ASSERT_TRUE (fakeHome.createDirectory().wasOk());
-    const char* oldHome = std::getenv ("HOME");
-    const std::string saved = oldHome != nullptr ? oldHome : "";
-    ASSERT_EQ (setenv ("HOME", fakeHome.getFullPathName().toRawUTF8(), 1), 0);
-    {
-        auto node = makeDualDelay();
-        node->prepare (sampleRate, blockSize);
-        render (*node, std::vector<float> (6400, 0.1f));
-        EXPECT_FALSE (node->listensForOsc());
-    }
-    setenv ("HOME", saved.c_str(), 1);
-    EXPECT_EQ (fakeHome.findChildFiles (juce::File::findFilesAndDirectories, true).size(), 0);
-    fakeHome.deleteRecursively();
-}
-
 TEST (DualDelay, ImpulseEchoesAtTheTempo)
 {
     // The default quarter beat (R1, what delayMult 4 played): one echo every 60 / (bpm * 4) seconds.
@@ -100,21 +76,6 @@ TEST (DualDelay, ImpulseEchoesAtTheTempo)
     EXPECT_NEAR ((double) firstEchoAt (90.0f), expected90, blockSize);
 }
 
-TEST (DualDelay, DataParametersAreLegal)
-{
-    auto node = makeDualDelay();
-    const auto fx = shippedFx();
-    const auto* object = fx.getDynamicObject();
-    ASSERT_TRUE (object != nullptr);
-    for (const auto& property : object->getProperties())
-    {
-        const auto id = property.name.toString();
-        ASSERT_TRUE (node->rawParameter (id) != nullptr) << "unknown id: " << id.toRawUTF8();
-        const float value = (float) (double) property.value;
-        EXPECT_NEAR (node->legalValue (id, value), value, 1e-3f * std::max (1.0f, std::abs (value))) << id.toStdString();
-    }
-}
-
 TEST (DualDelay, TheEngineChoosesSecondOrderAndNoSync)
 {
     auto node = makeDualDelay();
@@ -122,24 +83,4 @@ TEST (DualDelay, TheEngineChoosesSecondOrderAndNoSync)
     EXPECT_FLOAT_EQ (node->rawParameter ("syncL")->load(), 0.0f);
     EXPECT_FLOAT_EQ (node->rawParameter ("syncR")->load(), 0.0f);
     EXPECT_FLOAT_EQ (node->rawParameter ("lfoDepthL")->load(), 0.0f);
-}
-
-// R5: SPREAD turns the lines, so both rotate (warp left yaw and pitch inert) at the default spread,
-// with no tilt; the cutoffs are COLOR's centre (R4).
-TEST (DualDelay, TheShippedDataRotatesAtTheDefaultSpread)
-{
-    auto node = makeDualDelay();
-    for (const auto& [id, value] : std::initializer_list<std::pair<const char*, float>> {
-             { "transformModeL", 0.0f }, { "transformModeR", 0.0f }, { "pitchL", 0.0f }, { "pitchR", 0.0f },
-             { "rollL", 0.0f }, { "rollR", 0.0f }, { "yawL", 60.0f }, { "yawR", -60.0f },
-             { "HPcutOffL", 233.0f }, { "HPcutOffR", 233.0f }, { "LPcutOffL", 8000.0f }, { "LPcutOffR", 8000.0f } })
-        EXPECT_FLOAT_EQ (node->rawParameter (id)->load(), value) << id;
-}
-
-// The line's floor in DelayParameters is DualDelay's own: its legal delayBPM starts there.
-TEST (DualDelay, TheLineIsAsLongAsDelayParametersSays)
-{
-    auto node = makeDualDelay();
-    EXPECT_FLOAT_EQ (node->legalValue ("delayBPML", 0.0f), a3::delay::lowestDelayBpm);
-    EXPECT_FLOAT_EQ (node->legalValue ("delayMultL", 0.0f), 1.0f);
 }

@@ -300,7 +300,7 @@ class SubmoduleTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         # CMake wraps long messages, so compare with the whitespace collapsed.
         output = " ".join((result.stdout + result.stderr).split())
-        self.assertIn("git submodule update --init third_party/IEMPluginSuite", output)
+        self.assertIn("git -C third_party/a3-library submodule update --init third_party/IEMPluginSuite", output)
 
 
 class ControlTest(unittest.TestCase):

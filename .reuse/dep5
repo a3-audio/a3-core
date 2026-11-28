@@ -43,11 +43,11 @@ Copyright: 2026 Raphael Eismann and contributors
 License: CC0-1.0
 
 Files: src/* tests/* tools/parity/data/* host/* CMakeLists.txt build.sh test.sh .gitignore bench/* app/* cmake/* data/*
- src/iem-adapter/* src/iem-nodes/*
+ third_party/a3-library/*
 Copyright: 2023-2026 Raphael Eismann and contributors
 License: GPL-3.0-or-later
 
-Files: src/a3-engine/PurestGain.* src/a3-engine/SmoothEQ3.* src/a3-engine/Isolator3.*
+Files: src/a3-engine/SmoothEQ3.* src/a3-engine/Isolator3.* third_party/a3-library/src/a3-engine/PurestGain.*
 Copyright: 2018 Chris Johnson
  2023-2026 Raphael Eismann
 License: GPL-3.0-or-later AND MIT
@@ -76,15 +76,15 @@ Comment: packaging/DEBIAN holds a3-core's maintainer scripts, which were CC-BY-S
  and jack-rt-priority.c came from there on 2026-10-29. CC BY-SA 4.0 is one-way compatible with
  GPLv3.
 
-Files: third_party/IEMPluginSuite/*
+Files: third_party/a3-library/third_party/IEMPluginSuite/*
 Copyright: 2017-2026 Institute of Electronic Music and Acoustics (IEM), Graz
 License: GPL-3.0-or-later
 X-A3-Name: IEMPluginSuite
 X-A3-Version: v1.16.0
 X-A3-Url: https://git.iem.at/audioplugins/IEMPluginSuite
 
-Files: third_party/IEMPluginSuite/BinauralDecoder/Source/IRs/*.wav
- third_party/IEMPluginSuite/BinauralDecoder/Source/EQ/*.wav
+Files: third_party/a3-library/third_party/IEMPluginSuite/BinauralDecoder/Source/IRs/*.wav
+ third_party/a3-library/third_party/IEMPluginSuite/BinauralDecoder/Source/EQ/*.wav
 Copyright: 2013 Benjamin Bernschütz, TH Köln
  2017-2026 Institute of Electronic Music and Acoustics (IEM), Graz
 License: GPL-3.0-or-later AND CC-BY-3.0
@@ -94,7 +94,7 @@ X-A3-Version: 2013
 X-A3-License: CC-BY-3.0
 X-A3-Url: https://zenodo.org/records/3928297
 
-Files: third_party/IEMPluginSuite/resources/lookAndFeel/Roboto-*.ttf
+Files: third_party/a3-library/third_party/IEMPluginSuite/resources/lookAndFeel/Roboto-*.ttf
 Copyright: 2012 Google
 License: Apache-2.0
 X-A3-Name: Roboto
