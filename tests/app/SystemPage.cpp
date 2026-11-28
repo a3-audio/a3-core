@@ -675,8 +675,10 @@ TEST (CheckoutLicences, AreReadFromTheLicensesFolderAndForTheFirmwareFromReuseDa
     EXPECT_EQ (checkout::licenceOfFolder (root.getChildFile ("a3-motion"), "firmware"), "GPL-3.0");
 
     // Without a stanza: the SPDX headers of the source files.
+    // REUSE-IgnoreStart (fixture text of other projects' headers)
     touch ("a3-mixer/firmware/src/main.cpp", "// SPDX-FileCopyrightText: 2024 x\n// SPDX-License-Identifier: CERN-OHL-S-2.0\n");
     touch ("a3-mixer/firmware/src/more.h", "// SPDX-License-Identifier: CERN-OHL-S-2.0\n");
+    // REUSE-IgnoreEnd
     touch ("a3-mixer/.reuse/dep5", "Format: x\n\nFiles: docs/*\nCopyright: a\nLicense: CC-BY-SA-4.0\n");
     EXPECT_EQ (checkout::licenceOfFolder (root.getChildFile ("a3-mixer"), "firmware"), "CERN-OHL-S");
     root.deleteRecursively();
@@ -1067,7 +1069,9 @@ TEST_F (SystemPageTest, AboutShowsTheTreeWithVersionsAndLicences)
     touch ("a3-mixer/hardware/pcb/v3_1/REVISION", "v3.1\n");
     touch ("a3-mixer/hardware/housing/box.blend");
     touch ("a3-mixer/hardware/housing/REVISION", "V02\n");
+    // REUSE-IgnoreStart (fixture text)
     touch ("a3-mixer/firmware/src/main.cpp", "// SPDX-License-Identifier: GPL-3.0-or-later\n");
+    // REUSE-IgnoreEnd
     // Every submodule path is its repository's name since 2026-10-31: a3-mixer-ui, a3-motion-ui, a3-core's
     // a3-beat-analyzer, a3-stemdeck's a3-stem-separator, each a row with its own licence.
     touch ("a3-mixer/a3-mixer-ui/LICENSES/GPL-3.0-or-later.txt");

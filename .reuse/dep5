@@ -5,6 +5,10 @@ Source: https://github.com/a3-audio/a3-core
 Comment: https://a3-audio.com
 X-A3-Uses: JUCE; AGPL-3.0-only OR LicenseRef-JUCE-9; https://juce.com
 
+Files: .gitmodules
+Copyright: 2026 Raphael Eismann
+License: CC0-1.0
+
 Files: platform-config/*
 Copyright: 2023 Raphael Eismann and contributors
 License: CC-BY-SA-4.0

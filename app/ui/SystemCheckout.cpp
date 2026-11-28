@@ -160,9 +160,11 @@ juce::String licenceFromHeaders (const juce::File& folder)
         if (++looked > 40)
             break;
         const auto head = file.loadFileAsString().substring (0, 2048);
+        // REUSE-IgnoreStart (the identifier is searched for, it is not this file's)
         const auto id = head.fromFirstOccurrenceOf ("SPDX-License-Identifier:", false, false).upToFirstOccurrenceOf ("\n", false, false).trim();
         if (head.contains ("SPDX-License-Identifier:") && id.isNotEmpty())
             ++counts[id];
+        // REUSE-IgnoreEnd
     }
     juce::String best;
     int most = 0;
