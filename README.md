@@ -38,6 +38,25 @@ sudo dpkg-reconfigure a3-core     # network, bridge, headless screen
 The script switches the machine to Debian testing. Updates after that are
 `sudo apt update && sudo apt install a3-core`.
 
+## Install from the A³ apt archive
+
+`a3-core` is the Core machine's deployment; `a3-core-app` alone is the program (`a3-core`), for any machine, and the only one of the two on `trixie`. Add the signed archive once (suite `forky`: Debian testing, amd64; `trixie`: Debian 13 or Raspberry Pi OS, arm64), then install:
+
+```sh
+SUITE=forky   # or trixie
+wget -qO- https://a3-audio.github.io/a3-system/KEY.gpg | sudo gpg --dearmor -o /usr/share/keyrings/a3-audio.gpg
+sudo tee /etc/apt/sources.list.d/a3-audio.sources >/dev/null <<EOF
+Types: deb
+URIs: https://a3-audio.github.io/a3-system
+Suites: $SUITE
+Components: main
+Signed-By: /usr/share/keyrings/a3-audio.gpg
+EOF
+sudo apt update && sudo apt install a3-core
+```
+
+More: [installing A³](https://a3-audio.github.io/a3-doc/configuration/install.html).
+
 ## Build and test
 
 The umbrella a3-system's workflow builds and publishes every package (a3-core
