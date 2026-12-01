@@ -10,15 +10,15 @@ namespace
 class SpatialConfigReader
 {
 public:
-    SpatialConfigReader (const juce::File& directory, juce::String& errorOut) : dir (directory), error (errorOut) {}
+    SpatialConfigReader (const juce::File& directory, juce::String& errorOut) : files (directory, errorOut) {}
 
     std::optional<SpatialConfig> read()
     {
         SpatialConfig config;
-        auto encoder = readParameters ("encoder.parameters.json");
-        auto rec = readParameters ("rec.parameters.json");
-        auto fx = readParameters ("fx.parameters.json");
-        auto phones = readParameters ("phones.parameters.json");
+        auto encoder = files.readParameters ("encoder.parameters.json");
+        auto rec = files.readParameters ("rec.parameters.json");
+        auto fx = files.readParameters ("fx.parameters.json");
+        auto phones = files.readParameters ("phones.parameters.json");
         if (! encoder || ! rec || ! fx || ! phones)
             return std::nullopt;
         config.encoderParameters = withOrder (*encoder, "orderSetting", iemOrderThree);
@@ -39,56 +39,7 @@ public:
     }
 
 private:
-    bool fail (const juce::String& file, const juce::String& reason)
-    {
-        error = file + ": " + reason;
-        return false;
-    }
-
-    std::optional<juce::String> readText (const juce::String& name)
-    {
-        const auto file = dir.getChildFile (name);
-        if (! file.existsAsFile())
-        {
-            fail (name, "file is missing in " + dir.getFullPathName());
-            return std::nullopt;
-        }
-        return file.loadFileAsString();
-    }
-
-    std::optional<juce::var> readJson (const juce::String& name)
-    {
-        const auto text = readText (name);
-        if (! text)
-            return std::nullopt;
-        juce::var parsed;
-        if (const auto parse = juce::JSON::parse (*text, parsed); parse.failed())
-        {
-            fail (name, "not valid JSON: " + parse.getErrorMessage());
-            return std::nullopt;
-        }
-        return parsed;
-    }
-
-    std::optional<juce::var> readParameters (const juce::String& name)
-    {
-        auto parsed = readJson (name);
-        if (! parsed)
-            return std::nullopt;
-        if (parsed->getDynamicObject() == nullptr)
-        {
-            fail (name, "expected a JSON object {id: value}");
-            return std::nullopt;
-        }
-        return parsed;
-    }
-
-    static juce::var withOrder (const juce::var& parameters, const char* orderId, float iemOrder)
-    {
-        auto explicitOrder = parameters.clone();
-        explicitOrder.getDynamicObject()->setProperty (orderId, iemOrder);
-        return explicitOrder;
-    }
+    bool fail (const juce::String& file, const juce::String& reason) { return files.fail (file, reason); }
 
     // Sums the dB of every stage of one kind; false (with the reason) for a kind that is neither.
     bool readStages (const juce::String& name, const juce::var& stages, float& fixedDb, float& plan4Db)
@@ -148,7 +99,7 @@ private:
 
     bool readEncoderInputs (const juce::String& name, std::array<std::vector<EncoderInput>, numEncoderSources>& sources)
     {
-        const auto parsed = readJson (name);
+        const auto parsed = files.readJson (name);
         if (! parsed)
             return false;
         const auto lists = parsed->getProperty ("sources", {});
@@ -170,29 +121,18 @@ private:
         return true;
     }
 
+    // The decoder and its parameters as a3-library reads them for every program, then the engine's own
+    // <zone>.zone.json. All three files are read before any is judged: the last refusal to read is reported.
     std::optional<ZoneConfig> readZone (const juce::String& zoneName)
     {
-        const auto decoderName = zoneName + ".decoder.json";
-        const auto parametersName = zoneName + ".parameters.json";
         const auto zoneFileName = zoneName + ".zone.json";
-
-        const auto decoderJson = readText (decoderName);
-        const auto parameters = readParameters (parametersName);
-        const auto zoneFile = readJson (zoneFileName);
-        if (! decoderJson || ! parameters || ! zoneFile)
+        auto design = readZoneDesign (files, zoneName);
+        const auto zoneFile = files.readJson (zoneFileName);
+        if (! design || ! zoneFile)
             return std::nullopt;
-
-        juce::String layoutError;
-        auto layout = parseLayout (*decoderJson, *parameters, layoutError);
-        if (! layout)
-        {
-            fail (decoderName, layoutError);
-            return std::nullopt;
-        }
 
         ZoneConfig zone;
-        zone.layout = std::move (*layout);
-        zone.parameters = withOrder (*parameters, "inputOrderSetting", iemOrderThree);
+        static_cast<ZoneDesign&> (zone) = std::move (*design);
         if (! readStages (zoneFileName, zoneFile->getProperty ("stages", {}), zone.fixedGainDb, zone.absorbedGainDb)
             || ! readDirections (zoneFileName, zoneFile->getProperty ("topDirections", {}),
                                  zone.layout.topChannels.size(), zone.topDirections))
@@ -200,8 +140,7 @@ private:
         return zone;
     }
 
-    juce::File dir;
-    juce::String& error;
+    ConfigDirectoryReader files;
 };
 }
 

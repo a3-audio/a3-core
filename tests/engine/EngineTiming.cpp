@@ -145,7 +145,7 @@ void printShares (const a3::SpatialConfig& spatial, double decksMs, double analo
     auto delay = a3::engine::createNode (a3::IemKind::dualDelay, 16, 16, "fx");
     delay->setParameters (spatial.fxParameters);
     delay->prepare (engineRate, quantum);
-    a3::ZoneDecoder zone (spatial.main, "main");
+    a3::EngineZone zone (spatial.main, "main");
     zone.prepare (engineRate, quantum);
     zone.setLevel (masterAtRest);
     const a3::ZoneOutputs nowhere;

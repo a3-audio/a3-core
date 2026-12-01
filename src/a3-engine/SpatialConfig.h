@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raphael Eismann
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include "Layout.h"
+#include "ZoneFiles.h"
 #include <juce_core/juce_core.h>
 #include <array>
 #include <optional>
@@ -10,10 +10,6 @@
 
 namespace a3
 {
-// IEM's value for an order in its Ambisonic Order choice (0 = auto, 1 = 0th ... 4 = 3rd).
-constexpr float iemOrderSetting (int order) { return (float) (order + 1); }
-constexpr float iemOrderThree = iemOrderSetting (3);
-
 // The bus is 3rd order (16 channels); the headphone decoders (rec, phones) and the delay run at 2nd
 // order on it: they read ACN 0..8 only, and the delay leaves ACN 9..15 at zero. The two binaural
 // decoders were 65 % of the engine's CPU (2026-11-06), and block 64 did not fit; main and booth stay 3rd order.
@@ -36,10 +32,10 @@ struct EncoderInput
 
 constexpr int numEncoderSources = 8;
 
-struct ZoneConfig
+// A zone's decoder (a3-library's ZoneDesign: layout and SimpleDecoder parameters, order set explicitly,
+// read by its readZoneDesign) and what only the engine reads from <zone>.zone.json.
+struct ZoneConfig : ZoneDesign
 {
-    Layout layout;
-    juce::var parameters;                                 // SimpleDecoder {id: value}, order set explicitly
     float fixedGainDb = 0.0f;                             // Plan 3 builds it
     float absorbedGainDb = 0.0f;                          // Plan 4 stages; the harness's expected fit
     std::vector<std::pair<float, float>> topDirections;   // az, el per top k (degrees)

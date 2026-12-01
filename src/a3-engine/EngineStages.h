@@ -11,6 +11,7 @@
 #include "SilenceFade.h"
 #include "SpatialBus.h"
 #include "SpatialConfig.h"
+#include "ZoneDecoder.h"
 #include "ZoneNoise.h"
 
 // The small stages the engine graph is built from; none allocates in process.
@@ -45,7 +46,8 @@ private:
     bool started = false, silence = true;
 };
 
-// IEM's SimpleDecoder for one zone, its level stage (MASTER or BOOTH) and its gate:
+// One loudspeaker zone as the engine runs it: a3-library's ZoneDecoder (IEM's SimpleDecoder and the
+// routing, the same one A³ Tunes runs) with the engine's level stage (MASTER or BOOTH), test noise and gate:
 //   outputs = route (gate (stage (SimpleDecoder (bus16 + direction noise) + channel noise)))
 // The speaker map's test noise (ZoneNoise) is in front of the stage and the gate, never behind them.
 // process is render then emit; between the two, port() reads the zone after its
@@ -54,10 +56,10 @@ private:
 // of it the crossover filters would ring out. PurestGain is linear, so the
 // place does not change the level. ZoneConfig::fixedGainDb is not applied (R1):
 // the stage is the zone's knob.
-class ZoneDecoder
+class EngineZone
 {
 public:
-    ZoneDecoder (const ZoneConfig&, const juce::String& name);   // throws std::runtime_error
+    EngineZone (const ZoneConfig&, const juce::String& name);   // throws std::runtime_error
     void prepare (double sampleRate, int blockSize);
     void setLevel (float control) { stage.set (control); }
     ZoneNoise& noise() { return testNoise; }
@@ -66,18 +68,14 @@ public:
     void emit (const ZoneOutputs& out, int offset, int count, OutputGate&, bool open);  // gate and route
     // The zone's ports in order (sub when the layout has one, then the tops) and what
     // each carried in the last call: after render, before the gate; after emit, as they leave.
-    bool hasSub() const { return subChannel > 0; }
-    int ports() const { return (hasSub() ? 1 : 0) + (int) topChannels.size(); }
-    const float* port (int index) const;
+    bool hasSub() const { return decoder.hasSub(); }
+    int ports() const { return decoder.ports(); }
+    const float* port (int index) const { return decoder.port (index); }
 
 private:
-    std::unique_ptr<IemNode> decoder;
+    ZoneDecoder decoder;
     GainStage stage;
     ZoneNoise testNoise;
-    juce::AudioBuffer<float> buffer;
-    int outputs = 0;
-    int subChannel = 0;
-    std::vector<int> topChannels;
 };
 
 // IEM's BinauralDecoder (16 in, 2 out) at the order its parameters set (the engine's: headphoneAndDelayOrder,

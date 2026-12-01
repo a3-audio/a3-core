@@ -3,7 +3,8 @@
 // The zone decoder's output held against a recording, so a change of where its code lives cannot
 // change what the speakers get. Recorded from a3-core 1d208b4e (before the zone reader and the
 // decoder core moved to a3-library) with A3_ZONE_GOLDEN_RECORD=<dir>: that writes the files here
-// instead of comparing.
+// instead of comparing. The engine's zone was a3::ZoneDecoder then; it is EngineZone over a3-library's
+// ZoneDecoder now, and the decoder files are a3-library's tests/data/zone-golden too.
 //   core-<layout>.f32     the whole zone (decoder, level, gate, routing) as the engine runs it
 //   decoder-<layout>.f32  the decoder alone: the zone's ports after render at level 1.0 (PurestGain
 //                         at 0 dB and an open SilenceFade are exact identities), no gate
@@ -95,7 +96,7 @@ void inCalls (EachCall&& each)
 // The engine's way: render and emit per call, the level moving and the gate opening and closing.
 Ports wholeZone (const a3::ZoneConfig& config)
 {
-    a3::ZoneDecoder zone (config, "golden");
+    a3::EngineZone zone (config, "golden");
     zone.prepare (rate, block);
     a3::OutputGate gate;
     gate.prepare (rate);
@@ -122,7 +123,7 @@ Ports wholeZone (const a3::ZoneConfig& config)
 // The decoder alone: the ports after render at level 1.0, before the gate.
 Ports decoderOnly (const a3::ZoneConfig& config)
 {
-    a3::ZoneDecoder zone (config, "golden");
+    a3::EngineZone zone (config, "golden");
     zone.prepare (rate, block);
     zone.setLevel (1.0f);
     Ports ports ((size_t) zone.ports(), std::vector<float> ((size_t) frames));

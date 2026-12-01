@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "EngineStages.h"
 #include <algorithm>
-#include <stdexcept>
 #include "Laws.h"
 
 namespace a3
@@ -17,17 +16,12 @@ constexpr int maxViewChannels = 31;
 
 std::unique_ptr<IemNode> createNode (IemKind kind, int numInputs, int numOutputs, const juce::String& what)
 {
-    auto node = IemNode::create (kind, numInputs, numOutputs);
-    if (node == nullptr)
-        throw std::runtime_error ((what + ": IEM refused " + juce::String (numInputs) + " in / "
-                                   + juce::String (numOutputs) + " out").toStdString());
-    return node;
+    return createIemNode (kind, numInputs, numOutputs, what);
 }
 
 void require (const juce::Result& result, const juce::String& what)
 {
-    if (result.failed())
-        throw std::runtime_error ((what + ": " + result.getErrorMessage()).toStdString());
+    requireOk (result, what);
 }
 
 void runNode (IemNode& node, juce::AudioBuffer<float>& buffer, int count)
@@ -95,66 +89,45 @@ bool decodesSn3d (const juce::var& parameters)
 }
 }
 
-ZoneDecoder::ZoneDecoder (const ZoneConfig& config, const juce::String& name)
-    : testNoise (decodesSn3d (config.parameters)), outputs (config.layout.numOutputs()), subChannel (config.layout.subChannel), topChannels (config.layout.topChannels)
+EngineZone::EngineZone (const ZoneConfig& config, const juce::String& name)
+    : decoder (config, name), testNoise (decodesSn3d (config.parameters))
 {
-    decoder = engine::createNode (IemKind::simpleDecoder, engine::busChannels, outputs, name);
-    engine::require (decoder->setParameters (config.parameters), name + ".parameters.json");
-    engine::require (decoder->loadDecoderConfig (config.layout.decoderJson), name + ".decoder.json");
 }
 
-void ZoneDecoder::prepare (double sampleRate, int blockSize)
+void EngineZone::prepare (double sampleRate, int blockSize)
 {
-    buffer.setSize (std::max (engine::busChannels, decoder->processor().getTotalNumOutputChannels()), blockSize);
+    decoder.prepare (sampleRate, blockSize);
     stage.prepare (sampleRate);
     testNoise.prepare (sampleRate, blockSize);
-    decoder->prepare (sampleRate, blockSize);
 }
 
-void ZoneDecoder::process (const juce::AudioBuffer<float>& bus16, const ZoneOutputs& out, int offset, int count,
-                           OutputGate& gate, bool open)
+void EngineZone::process (const juce::AudioBuffer<float>& bus16, const ZoneOutputs& out, int offset, int count,
+                          OutputGate& gate, bool open)
 {
     render (bus16, count);
     emit (out, offset, count, gate, open);
 }
 
-void ZoneDecoder::render (const juce::AudioBuffer<float>& bus16, int count)
+void EngineZone::render (const juce::AudioBuffer<float>& bus16, int count)
 {
-    for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
-    {
-        if (ch < engine::busChannels)
-            juce::FloatVectorOperations::copy (buffer.getWritePointer (ch), bus16.getReadPointer (ch), count);
-        else
-            juce::FloatVectorOperations::clear (buffer.getWritePointer (ch), count);
-    }
+    decoder.load (bus16, count);
     testNoise.render (count);
-    testNoise.addToInput (buffer.getArrayOfWritePointers(), count);
-    engine::runNode (*decoder, buffer, count);
-    testNoise.addToOutputs (buffer.getArrayOfWritePointers(), outputs, count);
-    stage.process (buffer.getArrayOfWritePointers(), count, outputs);
+    testNoise.addToInput (decoder.channels(), count);
+    decoder.decode (count);
+    testNoise.addToOutputs (decoder.channels(), decoder.numOutputs(), count);
+    stage.process (decoder.channels(), count, decoder.numOutputs());
 }
 
-void ZoneDecoder::emit (const ZoneOutputs& out, int offset, int count, OutputGate& gate, bool open)
+void EngineZone::emit (const ZoneOutputs& out, int offset, int count, OutputGate& gate, bool open)
 {
-    gate.process (buffer.getArrayOfWritePointers(), outputs, count, open);
+    gate.process (decoder.channels(), decoder.numOutputs(), count, open);
 
-    const auto route = [&] (float* destination, int channel)
-    {
-        if (destination != nullptr)
-            juce::FloatVectorOperations::copy (destination + offset, buffer.getReadPointer (channel - 1), count);
-    };
-    if (subChannel > 0)
-        route (out.sub, subChannel);
-    const auto tops = std::min (out.tops.size(), topChannels.size());
+    const int firstTop = hasSub() ? 1 : 0;
+    if (hasSub())
+        decoder.copyPort (0, out.sub, offset, count);
+    const auto tops = std::min (out.tops.size(), (size_t) (ports() - firstTop));
     for (size_t k = 0; k < tops; ++k)
-        route (out.tops[k], topChannels[k]);
-}
-
-const float* ZoneDecoder::port (int index) const
-{
-    const bool hasSub = subChannel > 0;
-    const int channel = hasSub && index == 0 ? subChannel : topChannels[(size_t) (index - (hasSub ? 1 : 0))];
-    return buffer.getReadPointer (channel - 1);
+        decoder.copyPort (firstTop + (int) k, out.tops[k], offset, count);
 }
 
 int PortMeters::addGroup (int width)

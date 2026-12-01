@@ -137,7 +137,7 @@ struct Engine::Impl
     void buildMeters();
     std::vector<std::string> attachVuTaps (VuTaps&);
     bool placeVuTap (const std::string& name, VuTap&);
-    bool placeZoneTap (const std::string& name, const std::string& zoneName, const ZoneDecoder&,
+    bool placeZoneTap (const std::string& name, const std::string& zoneName, const EngineZone&,
                        std::vector<std::pair<int, VuTap*>>&, VuTap&);
     void pushVu (const EngineInputs&, const EngineControls&, int offset, int n);
     const float* deckLevel (const EngineInputs&, const EngineControls&, int slot, int offset, int n);
@@ -156,8 +156,8 @@ struct Engine::Impl
     std::unique_ptr<DelayShape> shape;       // COLOR and SPREAD, control thread
     DelayModulation modulation;
     std::unique_ptr<HeadphoneDecoder> rec, phones;
-    std::unique_ptr<ZoneDecoder> main, booth;
-    ZoneDecoder& zoneDecoder (SpeakerZone zone) { return zone == SpeakerZone::main ? *main : *booth; }
+    std::unique_ptr<EngineZone> main, booth;
+    EngineZone& zoneDecoder (SpeakerZone zone) { return zone == SpeakerZone::main ? *main : *booth; }
     std::array<OutputGate, numGatedZones> gates;   // GatedZone order
     bool gateOpen = false;
     std::atomic<bool> heldClosed { false };   // the host's fade before a swap; Core's gateOpen is left as it is
@@ -227,8 +227,8 @@ Engine::Impl::Impl (const EngineConfig& c, const SpatialConfig& spatial)
     shape = std::make_unique<DelayShape> (*dualDelay);
     rec = std::make_unique<HeadphoneDecoder> (spatial.recParameters, "rec");
     phones = std::make_unique<HeadphoneDecoder> (withHeadphoneEq (spatial.phonesParameters, config.phonesHeadphoneEq), "phones");
-    main = std::make_unique<ZoneDecoder> (spatial.main, "main");
-    booth = std::make_unique<ZoneDecoder> (spatial.booth, "booth");
+    main = std::make_unique<EngineZone> (spatial.main, "main");
+    booth = std::make_unique<EngineZone> (spatial.booth, "booth");
 
     azimuth = std::make_unique<std::atomic<float>[]> ((size_t) analogSources);
     elevation = std::make_unique<std::atomic<float>[]> ((size_t) analogSources);
@@ -770,7 +770,7 @@ bool Engine::Impl::placeVuTap (const std::string& name, VuTap& tap)
     return placeZoneTap (name, "main", *main, vuMain, tap) || placeZoneTap (name, "booth", *booth, vuBooth, tap);
 }
 
-bool Engine::Impl::placeZoneTap (const std::string& name, const std::string& zoneName, const ZoneDecoder& zone,
+bool Engine::Impl::placeZoneTap (const std::string& name, const std::string& zoneName, const EngineZone& zone,
                                  std::vector<std::pair<int, VuTap*>>& list, VuTap& tap)
 {
     int port = -1;
