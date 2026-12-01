@@ -25,19 +25,6 @@ not the beat-analyzer.
 - [Development](https://a3-audio.github.io/a3-doc/development/core.html):
   the Core, the window, the OSC register
 
-## Install
-
-On a blank Debian with a user `aaa` who may use `sudo`
-([before you start](https://a3-audio.github.io/a3-doc/configuration/core.html#core-package)):
-
-```sh
-wget -qO- "https://raw.githubusercontent.com/a3-audio/a3-core/main/platform-config/debian-x86_64/a3-core_install.sh" | sudo bash
-sudo dpkg-reconfigure a3-core     # network, bridge, headless screen
-```
-
-The script switches the machine to Debian testing. Updates after that are
-`sudo apt update && sudo apt install a3-core`.
-
 ## Install from the A³ apt archive
 
 `a3-core` is the Core machine's deployment; `a3-core-app` alone is the program (`a3-core`), for any machine, and the only one of the two on `trixie`. Add the signed archive once (suite `forky`: Debian testing, amd64; `trixie`: Debian 13 or Raspberry Pi OS, arm64), then install:
@@ -53,7 +40,14 @@ Components: main
 Signed-By: /usr/share/keyrings/a3-audio.gpg
 EOF
 sudo apt update && sudo apt install a3-core
+sudo dpkg-reconfigure a3-core     # network, bridge, headless screen
 ```
+
+On a blank Debian 13 with a user `aaa` who may use `sudo`
+([before you start](https://a3-audio.github.io/a3-doc/configuration/core.html#core-package)),
+`platform-config/debian-x86_64/a3-core_install.sh` does the same in one go and also switches the
+machine to Debian testing, which the package does not do: it adds the archive, runs
+`apt full-upgrade`, installs `a3-core` and asks the questions.
 
 More: [installing A³](https://a3-audio.github.io/a3-doc/configuration/install.html).
 
