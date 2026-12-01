@@ -24,7 +24,7 @@ add_executable(a3-engine-tests ReferenceSmoke.cpp SmoothEQ3.cpp
     Isolator3.cpp Meters.cpp DjFilter.cpp ChannelStrip.cpp DeckStrip.cpp ChannelSelect.cpp StripTiming.cpp Bench.cpp CpuBench.cpp
     JuceEnvironment.cpp FftBackend.cpp Layout.cpp DecoderSummary.cpp SpatialBus.cpp SpatialTiming.cpp
     SpatialAllocation.cpp EngineConfig.cpp DualDelay.cpp ReducedOrder.cpp DelayModulation.cpp DelayEffects.cpp AmbiEncoderBus.cpp Engine.cpp
-    EngineGate.cpp EngineNoise.cpp EngineAllocation.cpp EngineTiming.cpp VuTaps.cpp VuBundles.cpp
+    EngineGate.cpp EngineNoise.cpp EngineAllocation.cpp EngineTiming.cpp VuTaps.cpp VuBundles.cpp ZoneDecoderGolden.cpp
     ../app/EngineOsc.cpp ../app/HelloSender.cpp ../app/EngineHost.cpp
     ../app/ConfigFile.cpp ../app/EnginePorts.cpp ../app/ConnectionPlan.cpp
     ../app/DeviceBackend.cpp ../app/AppArgs.cpp
@@ -41,6 +41,7 @@ target_link_libraries(a3-engine-tests PRIVATE a3-engine a3-engine-bench-lib a3-e
 target_compile_definitions(a3-engine-tests PRIVATE
     A3_SPATIAL_DATA="${CMAKE_CURRENT_SOURCE_DIR}/../../data/spatial"
     A3_SPATIAL_REAPER_BOOTH_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data/spatial-reaper-booth-6.1"
+    A3_ZONE_GOLDEN_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data/zone-golden"
     A3_TRUTH_COPY="${CMAKE_CURRENT_SOURCE_DIR}/data/a3-osc.json"
     A3_DEFAULT_ENGINE_CONFIG="${CMAKE_CURRENT_SOURCE_DIR}/../../data/engine.json"
     A3_PATCHBAY_COPY="${CMAKE_CURRENT_SOURCE_DIR}/data/a3-patchbay.xml"

@@ -80,6 +80,46 @@ TEST (SpatialConfig, AMissingFileIsRefusedByName)
     EXPECT_TRUE (error.contains ("rec.parameters.json")) << error;
 }
 
+TEST (SpatialConfig, AMissingZoneDecoderIsRefusedByName)
+{
+    ScratchDirectory scratch;
+    ASSERT_TRUE (scratch.root().getChildFile ("booth.decoder.json").deleteFile());
+    juce::String error;
+    EXPECT_FALSE (a3::loadSpatialConfig (scratch.root(), error).has_value());
+    EXPECT_TRUE (error.startsWith ("booth.decoder.json: file is missing in ")) << error;
+}
+
+TEST (SpatialConfig, ZoneParametersThatAreNoObjectAreRefusedByName)
+{
+    ScratchDirectory scratch;
+    ASSERT_TRUE (scratch.root().getChildFile ("main.parameters.json").replaceWithText ("[1, 2]"));
+    juce::String error;
+    EXPECT_FALSE (a3::loadSpatialConfig (scratch.root(), error).has_value());
+    EXPECT_EQ (error, "main.parameters.json: expected a JSON object {id: value}");
+}
+
+// Every file of a zone is read before any is judged: the last one that fails to read names the error.
+TEST (SpatialConfig, AZoneFileThatFailsToReadOutranksTheDecoderBeforeIt)
+{
+    ScratchDirectory scratch;
+    ASSERT_TRUE (scratch.root().getChildFile ("main.decoder.json").deleteFile());
+    ASSERT_TRUE (scratch.root().getChildFile ("main.zone.json").replaceWithText ("{ not json"));
+    juce::String error;
+    EXPECT_FALSE (a3::loadSpatialConfig (scratch.root(), error).has_value());
+    EXPECT_TRUE (error.startsWith ("main.zone.json: not valid JSON")) << error;
+}
+
+TEST (SpatialConfig, ALayoutTheParserRefusesNamesTheDecoderFile)
+{
+    ScratchDirectory scratch;
+    const auto parameters = scratch.root().getChildFile ("main.parameters.json");
+    ASSERT_TRUE (parameters.replaceWithText (parameters.loadFileAsString().replace ("\"swMode\": 1.0", "\"swMode\": 2.0")));
+    juce::String error;
+    EXPECT_FALSE (a3::loadSpatialConfig (scratch.root(), error).has_value());
+    EXPECT_TRUE (error.startsWith ("main.decoder.json: ")) << error;
+    EXPECT_TRUE (error.contains ("swMode")) << error;
+}
+
 TEST (SpatialConfig, RefusesMissingFxParameters)
 {
     ScratchDirectory scratch;
