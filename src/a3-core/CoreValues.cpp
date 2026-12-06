@@ -312,6 +312,8 @@ void Core::stemdeckHandler (const Endpoint& from, const OscMessage& message)
             forwardAhead (message, origin);
         return;
     }
+    if (key == "stemdeck.buses" && ! fromTheDecksHolder (fields.at ("deck"), from.host))
+        return;
     if (key != "stemdeck.buses" || ! takeStemReport (fields, value))
     {
         trafficTable.unknown (message.address, value, origin, env.clock.monotonic());

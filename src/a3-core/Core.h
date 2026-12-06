@@ -19,6 +19,7 @@
 
 #include "Channels.h"
 #include "CoreView.h"
+#include "DeckClaims.h"
 #include "Decks.h"
 #include "Departments.h"
 #include "DeskFirst.h"
@@ -165,6 +166,8 @@ private:
     void engineHello (const Endpoint& from, const OscMessage& message);
     void deviceVersion (const Endpoint& from, const OscMessage& message);
     void deckHello (const Endpoint& from, const OscMessage& message);
+    bool claimDeck (int deck, const std::string& host, double now);
+    bool fromTheDecksHolder (int deck, const std::string& host) const;
     void engineDeckAudio (const Endpoint& from, const OscMessage& message);
     void engineDeckStereo (const Endpoint& from, const OscMessage& message);
     void recall (const Endpoint& from, const OscMessage& message);
@@ -255,6 +258,7 @@ private:
     StartupRecall startupRecall;
 
     DeckSelector decks;
+    DeckClaims deckClaims;
     std::map<int, std::string> deckHosts;
     std::map<int, Client> deckClients;
     double decksLookedAt = 0.0;

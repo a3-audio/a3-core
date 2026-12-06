@@ -1,0 +1,39 @@
+    # A deck stream Core receives: one static source per deck and row of the truth's
+    # aes67_streams (sender "deck"), there from boot whether the deck is up or not --
+    # a missing sender is silence, not a missing input. No SAP: an announcement that
+    # was not heard used to leave a deck without a source (2026-12-06).
+    { name = libpipewire-module-rtp-source
+        args = {
+            local.ifname = "@AUDIO_PORT@"
+            source.ip = "@STREAM_IP@"
+            source.port = @STREAM_PORT@
+            # One quantum plus arrival jitter. At Block 64 (2026-11-07): 2 ms was clean
+            # for ~15 minutes, then artifacts on both decks; 3 ms had artifacts; 4 ms
+            # is clean. At Block 128 it was 4 ms too.
+            sess.latency.msec = 4
+            # rtp-source's receive buffer is net.mtu bytes (default 1280); the deck's
+            # packet is up to 540 B now, it was 1365 B and was cut at 1280.
+            net.mtu = 1500
+            # A deck host's sender that restarts comes with a new SSRC; without this the
+            # source stays locked to the old one and the deck is silent for good. The
+            # price: two hosts set to one letter mix in this one source.
+            sess.ignore-ssrc = true
+            sess.name = "@SESSION_NAME@"
+            sess.media = "audio"
+            # No packet time or frame count is set: it comes with the packets, and
+            # PipeWire 1.6.9 died of SIGFPE with both set.
+            audio.format = "S24BE"
+            audio.rate = 44100
+            audio.channels = @CHANNELS@
+            audio.position = [@POSITIONS@]
+            # The ports are receive_<name>: what the engine's deck links name.
+            node.channel-names = [@CHANNEL_NAMES@]
+            stream.props = {
+                # No node.group: rate-matched into the sound card's clock, not the PTP driver's.
+                node.name = "@SESSION_NAME@"
+                media.class = "Audio/Source"
+                node.virtual = false
+                device.api = aes67
+            }
+        }
+    },

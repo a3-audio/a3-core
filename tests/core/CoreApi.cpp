@@ -1166,6 +1166,24 @@ std::vector<juce::var> rowsOf (const juce::var& array)
 }
 }
 
+// A host refused a deck letter is listed in the deck's row: the window shows who wanted it.
+TEST (CoreApi, TheViewListsTheRefusedHost)
+{
+    CoreRig rig;
+    rig.deckHello (3, { "192.168.8.20", 6000 });
+    rig.deckHello (3, { "192.168.8.30", 6000 });
+    rig.core->publishView();
+    const auto decks = rowsOf (property (parsedRig (rig), "decks"));
+    ASSERT_GE (decks.size(), 3u);
+    EXPECT_EQ (decks[2]["host"].toString(), "192.168.8.20");
+    ASSERT_TRUE (decks[2]["refused"].isArray());
+    ASSERT_TRUE (decks[0]["refused"].isArray());
+    const auto refused = rowsOf (decks[2]["refused"]);
+    ASSERT_EQ (refused.size(), 1u);
+    EXPECT_EQ (refused[0].toString(), "192.168.8.30");
+    EXPECT_TRUE (rowsOf (decks[0]["refused"]).empty());
+}
+
 // Core's own traffic rows carry a list too.
 
 TEST (CoreApi, ASendOfSeveralArgumentsIsAListInTheTable)

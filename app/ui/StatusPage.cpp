@@ -209,16 +209,29 @@ juce::String measuredAnalogText (const RoundTrip& estimate, const RoundTripRepor
     return msText (estimate.ms (measured.samples) + measured.converters.ms()) + "  " + measured.converters.measuredOn;
 }
 
-std::optional<double> deckReceiveLatencyMs (const juce::String& conf)
+// The sess.latency.msec of one module block.
+static std::optional<double> latencyIn (const juce::String& block)
 {
-    const auto rule = conf.fromFirstOccurrenceOf ("\"~^AES67 deck ", false, false);
-    if (rule.isEmpty())
-        return std::nullopt;
-    const auto key = rule.fromFirstOccurrenceOf ("sess.latency.msec", false, false);
+    const auto key = block.fromFirstOccurrenceOf ("sess.latency.msec", false, false);
     const auto value = key.fromFirstOccurrenceOf ("=", false, false).trimStart().initialSectionContainingOnly ("0123456789.");
     if (key.isEmpty() || value.isEmpty())
         return std::nullopt;
     return value.getDoubleValue();
+}
+
+// Since 2026-12-06 the deck streams are static rtp-source blocks, one per deck stream, all with the same buffer: the
+// first block whose session is a deck's says it.
+std::optional<double> deckReceiveLatencyMs (const juce::String& conf)
+{
+    const juce::String opening = "{ name = libpipewire-module-rtp-source";
+    for (auto rest = conf.fromFirstOccurrenceOf (opening, false, false); rest.isNotEmpty();
+         rest = rest.fromFirstOccurrenceOf (opening, false, false))
+    {
+        const auto block = rest.upToFirstOccurrenceOf ("{ name = ", false, false);
+        if (block.contains ("sess.name = \"AES67 deck "))
+            return latencyIn (block);
+    }
+    return std::nullopt;
 }
 
 juce::String aes67LatencyText (std::optional<double> receiverMs)

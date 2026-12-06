@@ -647,7 +647,7 @@ TEST (Render, AWriteStoresTheStreamsSignature)
     recorded::TempDir temp;
     const auto signature = temp.dir.getChildFile (aes67SignaturePath);
     writeAes67Conf (packageTruth(), temp.dir, hostname, packageTemplate(), streams);
-    EXPECT_EQ (recorded::readBytes (signature), streamsSignature (streams));
+    EXPECT_EQ (recorded::readBytes (signature), aes67Signature (packageTruth(), streams));
 }
 
 TEST (Render, AConfigKeptOrAbsentStoresNoSignature)
@@ -670,4 +670,100 @@ TEST (Render, ATemplateWithoutTheSinksLineIsRefused)
     recorded::writeBytes (main, "context.modules = [\n]\n");
     recorded::writeBytes (temp.dir.getChildFile ("pipewire-aes67-sink.conf.in"), "    { name = libpipewire-module-rtp-sink }\n");
     EXPECT_THROW (aes67Conf (packageTruth(), hostname, main, layoutFreeTxStreams (packageTruth(), hostname)), RenderError);
+}
+
+// ---- one static receive source per deck stream (2026-12-06) ----
+
+namespace
+{
+std::vector<std::string> blocksOf (const std::string& text, const std::string& module)
+{
+    const std::string opening = "{ name = " + module;
+    std::vector<std::string> blocks;
+    for (auto at = text.find (opening); at != std::string::npos;)
+    {
+        const auto next = text.find ("{ name = ", at + opening.size());
+        blocks.push_back (text.substr (at, next == std::string::npos ? std::string::npos : next - at));
+        at = text.find (opening, at + opening.size());
+    }
+    return blocks;
+}
+
+std::vector<std::string> sourceBlocks (const std::string& text) { return blocksOf (text, "libpipewire-module-rtp-source"); }
+
+// The shipped truth with one aes67_streams row changed.
+Truth packageTruthWithRow (const std::string& key, const char* property, juce::var value)
+{
+    auto data = packageTruth().data();
+    for (auto& row : *data["aes67_streams"].getArray())
+        if (row["key"].toString().toStdString() == key)
+            row.getDynamicObject()->setProperty (property, value);
+    return Truth (data);
+}
+}
+
+TEST (Render, EveryDeckStreamGetsOneStaticSource)
+{
+    const auto blocks = sourceBlocks (rendered (layoutFreeTxStreams (packageTruth(), hostname)));
+    ASSERT_EQ (blocks.size(), 16u);
+    const auto& cMain = blocks[8];
+    EXPECT_EQ (valueOf (cMain, "node.name"), "\"AES67 deck C MAIN\"");
+    EXPECT_EQ (valueOf (cMain, "sess.name"), "\"AES67 deck C MAIN\"");
+    EXPECT_EQ (valueOf (cMain, "source.ip"), "\"239.69.160.2\"");
+    EXPECT_EQ (valueOf (cMain, "source.port"), "5004");
+    EXPECT_EQ (valueOf (cMain, "local.ifname"), "\"enp5s0\"");
+    EXPECT_EQ (valueOf (cMain, "audio.channels"), "16");
+    EXPECT_EQ (valueOf (blocks[11], "node.channel-names"), R"(["MASTER_L", "MASTER_R"])");
+    EXPECT_EQ (valueOf (blocks[11], "audio.position"), "[AUX0, AUX1]");
+    for (const auto& block : blocks)
+    {
+        EXPECT_EQ (valueOf (block, "sess.latency.msec"), "4");
+        EXPECT_EQ (valueOf (block, "net.mtu"), "1500");
+        EXPECT_EQ (valueOf (block, "sess.ignore-ssrc"), "true");
+        EXPECT_EQ (valueOf (block, "audio.format"), "\"S24BE\"");
+        EXPECT_EQ (valueOf (block, "audio.rate"), "44100");
+        EXPECT_EQ (valueOf (block, "media.class"), "\"Audio/Source\"");
+        EXPECT_EQ (block.find ("rtp.ptime"), std::string::npos) << "1.6.9 died of SIGFPE with rtp.ptime and rtp.framecount";
+    }
+}
+
+// Exactly one node per session: discovery would make a second "AES67 deck C MAIN" beside the static one (spike,
+// 2026-12-06), so the deck rule is gone from rtp-sap and every session is the node.name of one block only.
+TEST (Render, EveryDeckSessionIsExactlyOneNode)
+{
+    const auto text = rendered (resolveTxStreams (packageTruth(), sixOneSpatial(), hostname));
+    EXPECT_EQ (text.find ("\"~^AES67 deck "), std::string::npos);
+    EXPECT_NE (text.find ("\"~^AES67 Core "), std::string::npos) << "the Core rule stays";
+    for (const auto& spec : resolveRxDeckStreams (packageTruth(), deckCountOf (packageTruth())))
+    {
+        const auto line = "node.name = \"" + spec.session + "\"";
+        const auto first = text.find (line);
+        EXPECT_NE (first, std::string::npos) << spec.session;
+        EXPECT_EQ (text.find (line, first + 1), std::string::npos) << spec.session << " twice";
+    }
+    EXPECT_EQ (text.find ('@'), std::string::npos);
+}
+
+TEST (Render, ATemplateWithoutTheSourcesLineIsRefusedWhenThereAreDeckStreams)
+{
+    recorded::TempDir temp;
+    const auto main = temp.dir.getChildFile ("pipewire-aes67.conf.in");
+    recorded::writeBytes (main, "context.modules = [\n@RTP_SINKS@\n]\n");
+    recorded::writeBytes (temp.dir.getChildFile ("pipewire-aes67-sink.conf.in"), "    { name = libpipewire-module-rtp-sink }\n");
+    recorded::writeBytes (temp.dir.getChildFile ("pipewire-aes67-source.conf.in"), "    { name = libpipewire-module-rtp-source }\n");
+    EXPECT_THROW (aes67Conf (packageTruth(), hostname, main, layoutFreeTxStreams (packageTruth(), hostname)), RenderError);
+}
+
+TEST (Render, TheStoredSignatureCoversTheDeckStreams)
+{
+    const auto streams = layoutFreeTxStreams (packageTruth(), hostname);
+    recorded::TempDir temp;
+    writeAes67Conf (packageTruth(), temp.dir, hostname, packageTemplate(), streams);
+    const auto stored = recorded::readBytes (temp.dir.getChildFile (aes67SignaturePath));
+    EXPECT_EQ (stored, aes67Signature (packageTruth(), streams));
+    EXPECT_FALSE (aes67Changed (stored, packageTruth(), streams));
+    EXPECT_TRUE (aes67Changed (stored, packageTruthWithRow ("deck-main", "group_base", "239.69.161.0"), streams));
+    EXPECT_TRUE (aes67Changed (stored, packageTruthWithRow ("deck-aux", "channels", 8), streams));
+    // Without deck rows (B0's truth) the signature is the senders' alone, as before.
+    EXPECT_EQ (aes67Signature (shipped(), streams), streamsSignature (streams));
 }

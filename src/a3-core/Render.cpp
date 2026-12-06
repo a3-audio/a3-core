@@ -110,11 +110,14 @@ std::string fillIn (std::string text, const Pairs& placeholders)
 // The main template's line that the sink blocks take the place of.
 constexpr const char* rtpSinksLine = "@RTP_SINKS@\n";
 
-// pipewire-aes67.conf.in -> pipewire-aes67-sink.conf.in, beside it.
-juce::File sinkTemplateFor (const juce::File& aes67Template)
+// The main template's line that the deck receive sources take the place of.
+constexpr const char* rtpSourcesLine = "@RTP_SOURCES@\n";
+
+// pipewire-aes67.conf.in -> pipewire-aes67-<part>.conf.in, beside it.
+juce::File partTemplateFor (const juce::File& aes67Template, const char* part)
 {
     const auto stem = aes67Template.getFileName().upToLastOccurrenceOf (".conf.in", false, false);
-    return aes67Template.getSiblingFile (stem + "-sink.conf.in");
+    return aes67Template.getSiblingFile (stem + "-" + part + ".conf.in");
 }
 
 // "CH1", "CH2", ... as node.channel-names lists them.
@@ -158,6 +161,49 @@ std::string withSessionId (std::string block, const std::string& line)
         return block;
     return block.replace (at, std::strlen (marked), line.empty() ? "" : "            " + line + "\n");
 }
+
+// AUX0, AUX1, ...: positions without a meaning; the channel names name the ports.
+std::string auxPositions (size_t channels)
+{
+    std::string list;
+    for (size_t k = 0; k < channels; ++k)
+        list += (k == 0 ? "AUX" : ", AUX") + std::to_string (k);
+    return list;
+}
+
+std::string sourceBlock (const std::string& sourceTemplate, const StreamSpec& spec, const std::string& audioPort)
+{
+    return fillIn (sourceTemplate, { { "@AUDIO_PORT@", audioPort },
+                                     { "@SESSION_NAME@", spec.session },
+                                     { "@STREAM_IP@", spec.group },
+                                     { "@STREAM_PORT@", std::to_string (spec.port) },
+                                     { "@CHANNELS@", std::to_string (spec.channelNames.size()) },
+                                     { "@POSITIONS@", auxPositions (spec.channelNames.size()) },
+                                     { "@CHANNEL_NAMES@", quotedList (spec.channelNames) } });
+}
+
+// The deck receive sources in place of the @RTP_SOURCES@ line. A template without the line renders none -- and is
+// refused when the truth has deck streams to receive, which would otherwise have no node at all.
+void putSources (std::string& text, const juce::File& aes67Template, const std::vector<StreamSpec>& rxStreams, const std::string& audioPort)
+{
+    const auto marker = text.find (rtpSourcesLine);
+    if (marker == std::string::npos)
+    {
+        if (! rxStreams.empty())
+            throw RenderError { "no @RTP_SOURCES@ line in " + aes67Template.getFullPathName().toStdString() + " for the deck streams" };
+        return;
+    }
+    std::string sources;
+    if (! rxStreams.empty())
+    {
+        const auto sourceTemplate = readText (partTemplateFor (aes67Template, "source"));
+        for (const auto& spec : rxStreams)
+            sources += sourceBlock (sourceTemplate, spec, audioPort);
+    }
+    text.replace (marker, std::strlen (rtpSourcesLine), sources);
+}
+
+std::vector<StreamSpec> rxDeckStreams (const Truth& truth) { return resolveRxDeckStreams (truth, deckCountOf (truth)); }
 
 std::string sinkBlock (const std::string& sinkTemplate, const StreamSpec& spec, const std::string& audioPort)
 {
@@ -240,12 +286,23 @@ std::optional<std::string> aes67Conf (const Truth& truth, const std::string&, co
     if (marker == std::string::npos)
         throw RenderError { "no @RTP_SINKS@ line in " + aes67Template.getFullPathName().toStdString() };
 
-    const auto sinkTemplate = readText (sinkTemplateFor (aes67Template));
+    const auto sinkTemplate = readText (partTemplateFor (aes67Template, "sink"));
     std::string sinks;
     for (const auto& spec : streams)
         sinks += sinkBlock (sinkTemplate, spec, audioPort);
     text.replace (marker, std::strlen (rtpSinksLine), sinks);
+    putSources (text, aes67Template, rxDeckStreams (truth), audioPort);
     return std::string (renderedHeader) + "\n" + text;
+}
+
+std::string aes67Signature (const Truth& truth, const std::vector<StreamSpec>& txStreams)
+{
+    return streamsSignature (txStreams) + streamsSignature (rxDeckStreams (truth));
+}
+
+bool aes67Changed (const std::string& renderedSignature, const Truth& truth, const std::vector<StreamSpec>& txStreams)
+{
+    return renderedSignature != aes67Signature (truth, txStreams);
 }
 
 bool isRendered (const juce::File& file)
@@ -304,8 +361,8 @@ std::string writeAes67Conf (const Truth& truth, const juce::File& home, const st
         return "removed " + shown + ": no audio port in the network";
     }
     replaceWhole (path, *text);
-    // Verbatim, one line per stream: a later start compares it as text with streamsSignature() of its streams.
-    replaceWhole (home.getChildFile (aes67SignaturePath), streamsSignature (streams));
+    // Verbatim, one line per stream: a later start compares it as text with aes67Signature() of its streams.
+    replaceWhole (home.getChildFile (aes67SignaturePath), aes67Signature (truth, streams));
     return "rendered " + shown;
 }
 

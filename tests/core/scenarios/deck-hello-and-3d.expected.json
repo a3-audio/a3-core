@@ -3008,21 +3008,8 @@
  },
  {
   "at": 1.5,
-  "journal": "stemdeck: deck 1 at 192.168.8.30",
+  "journal": "stemdeck: deck A held by 127.0.0.2, hello from 192.168.8.30 ignored",
   "stderr": false
- },
- {
-  "at": 1.5,
-  "to": "stemdeck-A",
-  "host": "192.168.8.30",
-  "port": 7780,
-  "address": "/stemdeck/1/3d",
-  "args": [
-   [
-    "f",
-    1.0
-   ]
-  ]
  },
  {
   "at": 1.6,
@@ -3040,7 +3027,7 @@
  {
   "at": 1.6,
   "to": "stemdeck-A",
-  "host": "192.168.8.30",
+  "host": "127.0.0.2",
   "port": 7780,
   "address": "/stemdeck/1/3d",
   "args": [
@@ -3135,7 +3122,7 @@
  {
   "at": 2.0,
   "file": "seen.json",
-  "text": "{\"version\": 1, \"at\": 1800000002.0, \"rows\": [[\"in\", \"/engine/hello\", 1, \"motion\", 1800000000.1], [\"in\", \"/state/recall\", 1, \"motion\", 1800000000.1], [\"out\", \"/channel/1/cue/led\", 4, \"motion\", 1800000000.1], [\"out\", \"/channel/1/filter/led\", 4, \"motion\", 1800000000.1], [\"out\", \"/channel/2/cue/led\", 4, \"motion\", 1800000000.1], [\"out\", \"/channel/2/filter/led\", 4, \"motion\", 1800000000.1], [\"out\", \"/channel/3/cue/led\", 4, \"motion\", 1800000000.1], [\"out\", \"/channel/3/filter/led\", 4, \"motion\", 1800000000.1], [\"out\", \"/channel/4/cue/led\", 4, \"motion\", 1800000000.1], [\"out\", \"/channel/4/filter/led\", 4, \"motion\", 1800000000.1], [\"out\", \"/filter/led\", 4, \"motion\", 1800000000.1], [\"out\", \"/aux-return/cue/led\", 4, \"motion\", 1800000000.1], [\"out\", \"/prodj/live\", 1, \"motion\", 1800000000.1], [\"out\", \"/channel/1/cue\", 5, \"engine\", 1800000000.1], [\"out\", \"/channel/1/filter\", 5, \"engine\", 1800000000.1], [\"out\", \"/channel/2/cue\", 5, \"engine\", 1800000000.1], [\"out\", \"/channel/2/filter\", 5, \"engine\", 1800000000.1], [\"out\", \"/channel/3/cue\", 5, \"engine\", 1800000000.1], [\"out\", \"/channel/3/filter\", 5, \"engine\", 1800000000.1], [\"out\", \"/channel/4/cue\", 5, \"engine\", 1800000000.1], [\"out\", \"/channel/4/filter\", 5, \"engine\", 1800000000.1], [\"out\", \"/filter/mode\", 5, \"engine\", 1800000000.1], [\"out\", \"/aux-return/cue\", 1, \"engine\", 1800000000.1], [\"out\", \"/engine/open\", 1, \"engine\", 1800000000.1], [\"out\", \"/channel/2/source\", 8, \"motion\", 1800000000.2], [\"out\", \"/channel/3/source\", 8, \"motion\", 1800000000.2], [\"out\", \"/channel/4/source\", 8, \"motion\", 1800000000.2], [\"out\", \"/channel/2/source/cursor\", 6, \"motion\", 1800000000.2], [\"out\", \"/channel/3/source/cursor\", 6, \"motion\", 1800000000.2], [\"out\", \"/channel/4/source/cursor\", 6, \"motion\", 1800000000.2], [\"out\", \"/stemdeck/1/present\", 6, \"motion\", 1800000000.2], [\"out\", \"/stemdeck/2/present\", 6, \"motion\", 1800000000.2], [\"out\", \"/stemdeck/3/present\", 6, \"motion\", 1800000000.2], [\"out\", \"/stemdeck/4/present\", 6, \"motion\", 1800000000.2], [\"in\", \"/channel/1/stem/turn\", 1, \"mixer\", 1800000000.35], [\"out\", \"/channel/1/source/cursor\", 8, \"motion\", 1800000000.35], [\"in\", \"/channel/1/stem/push\", 1, \"mixer\", 1800000000.4], [\"out\", \"/channel/1/stem\", 6, \"motion\", 1800000000.4], [\"out\", \"/channel/1/stem/cursor\", 6, \"motion\", 1800000000.4], [\"out\", \"/channel/2/stem\", 6, \"motion\", 1800000000.4], [\"out\", \"/channel/2/stem/cursor\", 6, \"motion\", 1800000000.4], [\"out\", \"/channel/3/stem\", 6, \"motion\", 1800000000.4], [\"out\", \"/channel/3/stem/cursor\", 6, \"motion\", 1800000000.4], [\"out\", \"/channel/4/stem\", 6, \"motion\", 1800000000.4], [\"out\", \"/channel/4/stem/cursor\", 6, \"motion\", 1800000000.4], [\"out\", \"/channel/1/source\", 11, \"motion\", 1800000000.4], [\"in\", \"/stemdeck/1/hello\", 3, \"192.168.8.30\", 1800000001.5], [\"in\", \"/channel/1/3d\", 3, \"mixer\", 1800000001.6], [\"out\", \"/channel/1/3d\", 4, \"motion\", 1800000001.6], [\"out\", \"/stemdeck/1/3d\", 6, \"stemdeck-A\", 1800000001.6]], \"unknown\": [[\"/stemdeck/9/hello\", 1, \"127.0.0.2\", 1800000001.7]]}",
+  "text": "{\"version\": 1, \"at\": 1800000002.0, \"rows\": [[\"in\", \"/engine/hello\", 1, \"motion\", 1800000000.1], [\"in\", \"/state/recall\", 1, \"motion\", 1800000000.1], [\"out\", \"/channel/1/cue/led\", 4, \"motion\", 1800000000.1], [\"out\", \"/channel/1/filter/led\", 4, \"motion\", 1800000000.1], [\"out\", \"/channel/2/cue/led\", 4, \"motion\", 1800000000.1], [\"out\", \"/channel/2/filter/led\", 4, \"motion\", 1800000000.1], [\"out\", \"/channel/3/cue/led\", 4, \"motion\", 1800000000.1], [\"out\", \"/channel/3/filter/led\", 4, \"motion\", 1800000000.1], [\"out\", \"/channel/4/cue/led\", 4, \"motion\", 1800000000.1], [\"out\", \"/channel/4/filter/led\", 4, \"motion\", 1800000000.1], [\"out\", \"/filter/led\", 4, \"motion\", 1800000000.1], [\"out\", \"/aux-return/cue/led\", 4, \"motion\", 1800000000.1], [\"out\", \"/prodj/live\", 1, \"motion\", 1800000000.1], [\"out\", \"/channel/1/cue\", 5, \"engine\", 1800000000.1], [\"out\", \"/channel/1/filter\", 5, \"engine\", 1800000000.1], [\"out\", \"/channel/2/cue\", 5, \"engine\", 1800000000.1], [\"out\", \"/channel/2/filter\", 5, \"engine\", 1800000000.1], [\"out\", \"/channel/3/cue\", 5, \"engine\", 1800000000.1], [\"out\", \"/channel/3/filter\", 5, \"engine\", 1800000000.1], [\"out\", \"/channel/4/cue\", 5, \"engine\", 1800000000.1], [\"out\", \"/channel/4/filter\", 5, \"engine\", 1800000000.1], [\"out\", \"/filter/mode\", 5, \"engine\", 1800000000.1], [\"out\", \"/aux-return/cue\", 1, \"engine\", 1800000000.1], [\"out\", \"/engine/open\", 1, \"engine\", 1800000000.1], [\"out\", \"/channel/2/source\", 8, \"motion\", 1800000000.2], [\"out\", \"/channel/3/source\", 8, \"motion\", 1800000000.2], [\"out\", \"/channel/4/source\", 8, \"motion\", 1800000000.2], [\"out\", \"/channel/2/source/cursor\", 6, \"motion\", 1800000000.2], [\"out\", \"/channel/3/source/cursor\", 6, \"motion\", 1800000000.2], [\"out\", \"/channel/4/source/cursor\", 6, \"motion\", 1800000000.2], [\"out\", \"/stemdeck/1/present\", 6, \"motion\", 1800000000.2], [\"out\", \"/stemdeck/2/present\", 6, \"motion\", 1800000000.2], [\"out\", \"/stemdeck/3/present\", 6, \"motion\", 1800000000.2], [\"out\", \"/stemdeck/4/present\", 6, \"motion\", 1800000000.2], [\"in\", \"/channel/1/stem/turn\", 1, \"mixer\", 1800000000.35], [\"out\", \"/channel/1/source/cursor\", 8, \"motion\", 1800000000.35], [\"in\", \"/channel/1/stem/push\", 1, \"mixer\", 1800000000.4], [\"out\", \"/channel/1/stem\", 6, \"motion\", 1800000000.4], [\"out\", \"/channel/1/stem/cursor\", 6, \"motion\", 1800000000.4], [\"out\", \"/channel/2/stem\", 6, \"motion\", 1800000000.4], [\"out\", \"/channel/2/stem/cursor\", 6, \"motion\", 1800000000.4], [\"out\", \"/channel/3/stem\", 6, \"motion\", 1800000000.4], [\"out\", \"/channel/3/stem/cursor\", 6, \"motion\", 1800000000.4], [\"out\", \"/channel/4/stem\", 6, \"motion\", 1800000000.4], [\"out\", \"/channel/4/stem/cursor\", 6, \"motion\", 1800000000.4], [\"out\", \"/channel/1/source\", 11, \"motion\", 1800000000.4], [\"in\", \"/stemdeck/1/hello\", 3, \"192.168.8.30\", 1800000001.5], [\"in\", \"/channel/1/3d\", 3, \"mixer\", 1800000001.6], [\"out\", \"/channel/1/3d\", 4, \"motion\", 1800000001.6], [\"out\", \"/stemdeck/1/3d\", 5, \"stemdeck-A\", 1800000001.6]], \"unknown\": [[\"/stemdeck/9/hello\", 1, \"127.0.0.2\", 1800000001.7]]}",
   "json": {
    "version": 1,
    "at": 1800000002.0,
@@ -3486,7 +3473,7 @@
     [
      "out",
      "/stemdeck/1/3d",
-     6,
+     5,
      "stemdeck-A",
      1800000001.6
     ]

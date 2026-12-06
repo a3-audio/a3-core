@@ -28,11 +28,11 @@ std::string reannounceStreams (const Aes67Render& render, const std::vector<a3co
     try
     {
         const auto announced = a3core::renderedAes67Signature (render.home);
-        if (announced && ! a3core::streamsChanged (*announced, streams))
+        if (announced && ! a3core::aes67Changed (*announced, render.truth, streams))
             return {};
         const auto written = a3core::writeAes67Conf (render.truth, render.home, render.hostname, render.aes67Template, streams);
         // Ours after the write, and storing these streams: a kept or removed config is no sender of ours to restart.
-        const bool ours = a3core::renderedAes67Signature (render.home) == a3core::streamsSignature (streams);
+        const bool ours = a3core::renderedAes67Signature (render.home) == a3core::aes67Signature (render.truth, streams);
         return "AES67: " + written + (ours ? restarted (runner, render.home) : "");
     }
     catch (const a3core::RenderError& problem)

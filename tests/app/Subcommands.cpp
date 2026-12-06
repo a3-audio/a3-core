@@ -273,7 +273,7 @@ struct ShippedRender
         platform.host = "a3nuc1";
         platform.env["A3_OSC_TRUTH"] = A3_PACKAGE_TRUTH;
         const juce::File share (A3_PACKAGE_SHARE);
-        for (const char* name : { "pipewire/pipewire-aes67.conf.in", "pipewire/pipewire-aes67-sink.conf.in" })
+        for (const char* name : { "pipewire/pipewire-aes67.conf.in", "pipewire/pipewire-aes67-sink.conf.in", "pipewire/pipewire-aes67-source.conf.in" })
             write (platform.packageShare().getChildFile (name), read (share.getChildFile (name)));
         a3app::ProgramArgs args;
         args.role = a3app::Role::renderTruth;
@@ -283,14 +283,16 @@ struct ShippedRender
     }
     ~ShippedRender() { home.deleteRecursively(); }
 
-    size_t sinkBlocks() const
+    size_t blocksOf (const std::string& module) const
     {
         const auto text = read (home.getChildFile (".config/pipewire/pipewire-aes67.conf"));
         size_t count = 0;
-        for (auto at = text.find ("libpipewire-module-rtp-sink"); at != std::string::npos; at = text.find ("libpipewire-module-rtp-sink", at + 1))
+        for (auto at = text.find (module); at != std::string::npos; at = text.find (module, at + 1))
             ++count;
         return count;
     }
+    size_t sinkBlocks() const { return blocksOf ("libpipewire-module-rtp-sink"); }
+    size_t sourceBlocks() const { return blocksOf ("libpipewire-module-rtp-source"); }
 
     fake::FakePlatform platform;
     juce::File home;
@@ -305,6 +307,7 @@ TEST (Subcommands, RenderUserWritesOneSenderPerStreamForTheShippedData)
     EXPECT_EQ (run.result.exitCode, 0) << run.result.err;
     EXPECT_EQ (run.result.out, "a3-osc-render: rendered ~/.config/pipewire/pipewire-aes67.conf\n");
     EXPECT_EQ (run.sinkBlocks(), 4u);
+    EXPECT_EQ (run.sourceBlocks(), 16u) << "four decks, four deck rows each";
 }
 
 TEST (Subcommands, RenderUserSaysWhenItSendsOnlyTheStreamsThatNeedNoLayout)
@@ -315,4 +318,5 @@ TEST (Subcommands, RenderUserSaysWhenItSendsOnlyTheStreamsThatNeedNoLayout)
     EXPECT_EQ (run.result.out.rfind ("a3-osc-render: rendered ~/.config/pipewire/pipewire-aes67.conf (only the streams that need no layout: ", 0), 0u)
         << run.result.out;
     EXPECT_EQ (run.sinkBlocks(), 2u);
+    EXPECT_EQ (run.sourceBlocks(), 16u) << "the deck sources need no layout";
 }

@@ -115,6 +115,25 @@ TEST (Aes67Streams, AChangedSignatureRerendersAndRestartsTheSenderUnit)
     EXPECT_EQ (runner.ran.size(), 1u) << "the same streams again restart nothing";
 }
 
+// The deck streams Core receives are in the config too (2026-12-06): a changed deck row is a changed config, though
+// the senders are the same.
+TEST (Aes67Streams, AChangedDeckRowRerendersWithTheSameSenders)
+{
+    TempHome home;
+    a3core::writeAes67Conf (packageTruth(), home.dir, hostname, packageTemplate(), sixOneStreams());
+    auto data = packageTruth().data();
+    for (auto& row : *data["aes67_streams"].getArray())
+        if (row["key"].toString() == "deck-main")
+            row.getDynamicObject()->setProperty ("group_base", "239.69.161.0");
+    const a3core::Truth moved (data);
+    FakeRunner runner;
+
+    const auto said = a3app::reannounceStreams ({ moved, home.dir, packageTemplate(), hostname }, sixOneStreams(), runner);
+
+    EXPECT_NE (bytesOf (configIn (home.dir)).find ("source.ip = \"239.69.161.2\""), std::string::npos);
+    EXPECT_EQ (runner.ran.size(), 1u) << said;
+}
+
 // No render (a line added below the header survives), no restart, nothing said.
 TEST (Aes67Streams, AnUnchangedSignatureDoesNothing)
 {
@@ -139,8 +158,8 @@ TEST (Aes67Streams, TheSignatureIsStoredAfterTheRender)
 
     a3app::reannounceStreams (renderAt (home.dir), sixOneStreams(), runner);
 
-    EXPECT_EQ (bytesOf (signatureIn (home.dir)), a3core::streamsSignature (sixOneStreams()));
-    EXPECT_EQ (a3core::renderedAes67Signature (home.dir), a3core::streamsSignature (sixOneStreams()));
+    EXPECT_EQ (bytesOf (signatureIn (home.dir)), a3core::aes67Signature (packageTruth(), sixOneStreams()));
+    EXPECT_EQ (a3core::renderedAes67Signature (home.dir), a3core::aes67Signature (packageTruth(), sixOneStreams()));
     EXPECT_EQ (runner.ran.size(), 1u) << "no config before: the streams were not announced";
 }
 
@@ -148,7 +167,7 @@ TEST (Aes67Streams, TheSignatureIsStoredAfterTheRender)
 TEST (Aes67Streams, ASignatureWithoutItsConfigCountsAsChanged)
 {
     TempHome home;
-    writeBytes (signatureIn (home.dir), a3core::streamsSignature (sixOneStreams()));
+    writeBytes (signatureIn (home.dir), a3core::aes67Signature (packageTruth(), sixOneStreams()));
     EXPECT_FALSE (a3core::renderedAes67Signature (home.dir).has_value());
     FakeRunner runner;
 
@@ -163,7 +182,7 @@ TEST (Aes67Streams, AConfigWrittenByHandIsKeptAndNotRestarted)
 {
     TempHome home;
     writeBytes (configIn (home.dir), "# mine\n");
-    writeBytes (signatureIn (home.dir), a3core::streamsSignature (sixOneStreams()));
+    writeBytes (signatureIn (home.dir), a3core::aes67Signature (packageTruth(), sixOneStreams()));
     EXPECT_FALSE (a3core::renderedAes67Signature (home.dir).has_value());
     FakeRunner runner;
 
@@ -207,6 +226,6 @@ TEST (Aes67Streams, AFailedRestartIsRetriedOnTheNextSave)
         EXPECT_EQ (runner.ran.size(), 2u);
         EXPECT_EQ (bytesOf (configIn (home.dir)), renderedFor (sixOneStreams())) << "rendered again";
         EXPECT_NE (said.find ("a3-aes67 restarted"), std::string::npos) << said;
-        EXPECT_EQ (bytesOf (signatureIn (home.dir)), a3core::streamsSignature (sixOneStreams())) << "a restart that worked keeps it";
+        EXPECT_EQ (bytesOf (signatureIn (home.dir)), a3core::aes67Signature (packageTruth(), sixOneStreams())) << "a restart that worked keeps it";
     }
 }
