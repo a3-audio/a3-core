@@ -1319,3 +1319,87 @@ TEST (CorePeers, AMalformedDeckTempoIsShownAsUnknownAndMovesNothing)
     EXPECT_TRUE (temposSent (rig).empty());
     EXPECT_EQ (rig.unknownCount ("/stemdeck/1/tempo"), 2);
 }
+
+//==============================================================================
+// Deck letters: the first host to say hello for a letter holds it (maintainer's rule, 2026-12-06).
+
+namespace
+{
+const Endpoint deckHostC { "192.168.8.20", 6000 };
+const Endpoint rivalC { "192.168.8.30", 6000 };
+}
+
+TEST (CorePeers, ASecondHostSayingHelloForADeckDoesNotTakeItOver)
+{
+    CoreRig rig;
+    rig.at (10.0);
+    rig.deckHello (3, deckHostC);
+    rig.clear();
+    rig.at (11.0);
+    rig.deckHello (3, rivalC);
+    rig.deckHello (3, rivalC);
+    EXPECT_TRUE (rig.to ("stemdeck-C").empty()) << "the rival was answered";
+    EXPECT_FALSE (has (rig.journal(), "stemdeck: deck 3 at 192.168.8.30"));
+    EXPECT_EQ (startingWith (rig.journal(), "stemdeck: deck C held by").size(), 1u);
+    EXPECT_TRUE (has (rig.journal(), "stemdeck: deck C held by 192.168.8.20, hello from 192.168.8.30 ignored"));
+    rig.osc (rig.desk, "/channel/1/stem/turn", { pyStr ("3") });
+    rig.osc (rig.desk, "/channel/1/stem/push", { pyStr ("1") });
+    for (const auto& target : rig.targetsOf ("stemdeck-C"))
+        EXPECT_EQ (target, "192.168.8.20:7782");
+
+    // The rival's hellos keep nothing present: the holder's own silence makes the deck absent.
+    rig.clear();
+    rig.at (16.0);
+    rig.deckHello (3, rivalC);
+    rig.tick();
+    EXPECT_TRUE (has (rig.to ("mixer"), "/stemdeck/3/present i:0"));
+}
+
+TEST (CorePeers, ASilentHoldersDeckPassesToTheNextHost)
+{
+    CoreRig rig;
+    rig.at (10.0);
+    rig.deckHello (3, deckHostC);
+    rig.at (41.0);
+    rig.clear();
+    rig.deckHello (3, rivalC);
+    EXPECT_TRUE (has (rig.journal(), "stemdeck: deck 3 at 192.168.8.30"));
+    EXPECT_TRUE (has (rig.journal(), "stemdeck: deck C taken over by 192.168.8.30 after 31 s of silence from 192.168.8.20"));
+    EXPECT_EQ (rig.targetsOf ("stemdeck-C"), (std::vector<std::string> { "192.168.8.30:7782" }));
+
+    // The old holder back: refused, the letter stays where it went.
+    rig.clear();
+    rig.at (42.0);
+    rig.deckHello (3, deckHostC);
+    EXPECT_TRUE (rig.to ("stemdeck-C").empty());
+    EXPECT_TRUE (has (rig.journal(), "stemdeck: deck C held by 192.168.8.30, hello from 192.168.8.20 ignored"));
+}
+
+TEST (CorePeers, ARefusedHostsTempoAndBusesChangeNothing)
+{
+    CoreRig rig (CoreRig::WithOptions {}, onThePackagesTruth());
+    rig.engineHello ("boot-1");
+    rig.deckHello (1, rig.deckA);
+    const Endpoint rivalA { "192.168.8.30", 6000 };
+    rig.deckHello (1, rivalA);
+    rig.clear();
+    deckTempo (rig, rivalA, 1, 140.0, 1, 1);
+    rig.osc (rivalA, "/stemdeck/1/1/buses", { pyInt (16) });
+    EXPECT_TRUE (temposSent (rig).empty());
+    EXPECT_FALSE (has (rig.to ("mixer"), "/channel/1/stem/cursor i:8"));
+
+    deckTempo (rig, rig.deckA, 1, 126.0, 1, 1);   // the holder's own still counts
+    EXPECT_EQ (temposSent (rig), (std::vector<std::string> { "/delay/bpm f:126" }));
+}
+
+// Outside the truth's deck range (1-4) a hello claims nothing and answers nobody, as before the claims.
+TEST (CorePeers, AHelloForADeckOutsideTheTruthsRangeClaimsNothing)
+{
+    CoreRig rig;
+    rig.deckHello (5, deckHostC);
+    rig.deckHello (0, deckHostC);
+    EXPECT_TRUE (rig.targetsOf ("stemdeck-E").empty());
+    EXPECT_TRUE (startingWith (rig.journal(), "stemdeck: deck").empty());
+    rig.deckHello (1, rivalC);   // and the host can still take a letter in range
+    EXPECT_EQ (rig.targetsOf ("stemdeck-A"), (std::vector<std::string> { "192.168.8.30:7780" }));
+}

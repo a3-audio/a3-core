@@ -54,6 +54,9 @@ std::optional<bool> liveWanted (const OscArg* raw)
     return std::nullopt;
 }
 
+// Deck 1 is A: the letter the deck is set to, as the journal names it.
+std::string deckLetter (int deck) { return std::string (1, static_cast<char> ('A' + deck - 1)); }
+
 std::string joined (const std::vector<std::string>& parts, const std::string& separator)
 {
     std::string out;
@@ -116,12 +119,13 @@ void Core::deckHello (const Endpoint& from, const OscMessage& message)
     seen (message, firstOrNone (message), peerName (from.host, peerHosts));
     const int deck = found->second.at ("deck");
     const auto now = env.clock.monotonic();
+    if (! claimDeck (deck, from.host, now))
+        return;
     const auto known = deckHosts.find (deck);
     if (known == deckHosts.end() || known->second != from.host)
     {
         deckHosts[deck] = from.host;
-        deckClients.insert_or_assign (deck, Client { std::string ("stemdeck-") + static_cast<char> ('A' + deck - 1),
-                                                     deckEndpoint (truth, from.host, deck) });
+        deckClients.insert_or_assign (deck, Client { "stemdeck-" + deckLetter (deck), deckEndpoint (truth, from.host, deck) });
         say ("stemdeck: deck " + std::to_string (deck) + " at " + from.host);
     }
     decks.heard (deck, now);
@@ -129,6 +133,29 @@ void Core::deckHello (const Endpoint& from, const OscMessage& message)
     const auto threeD = channel ? channels[static_cast<size_t> (*channel - 1)].threeD : std::nullopt;
     sendToDeck (decks.helloMessages (truth, deck, threeD.value_or (DeckSelector::neutralThreeD)));
     reportDecks (false);
+}
+
+// The deck letter rule (maintainer, 2026-12-06): the first host to say hello for a letter holds it, the next
+// one with that letter takes it only after the holder's silence (DeckClaims). False: this hello is refused,
+// said once per host and letter, and changes nothing.
+bool Core::claimDeck (int deck, const std::string& host, double now)
+{
+    const auto before = deckClaims.lastClaim (deck);
+    const auto verdict = deckClaims.hello (deck, host, now);
+    for (const auto& refusal : deckClaims.takeRefusals())
+        say ("stemdeck: deck " + deckLetter (refusal.deck) + " held by " + refusal.holder + ", hello from " + refusal.host + " ignored");
+    if (verdict == DeckClaims::Verdict::claimed && before && before->host != host)
+        say ("stemdeck: deck " + deckLetter (deck) + " taken over by " + host + " after "
+             + std::to_string (static_cast<long> (now - before->lastHeard)) + " s of silence from " + before->host);
+    return verdict != DeckClaims::Verdict::refused;
+}
+
+// A per-deck word (tempo, a stem's buses) counts unless another host holds the deck. A host that never said
+// hello still counts while nobody holds it: a deck's tempo reached the engine before any hello did.
+bool Core::fromTheDecksHolder (int deck, const std::string& host) const
+{
+    const auto holder = deckClaims.holder (deck, env.clock.monotonic());
+    return ! holder || *holder == host;
 }
 
 // osc_handler_engine_deck_audio: the engine's word on whether it hears a deck's audio, with each hello and on
@@ -552,6 +579,8 @@ void Core::deckTempo (const Endpoint& from, const OscMessage& message)
         return;
     const auto origin = peerName (from.host, peerHosts);
     seen (message, firstOrNone (message), origin);
+    if (! fromTheDecksHolder (found->second.at ("deck"), from.host))
+        return;
     if (! tempo.deckReport (found->second.at ("deck"), message.args, env.clock.monotonic()))
     {
         trafficTable.unknown (message.address, firstOrNone (message), origin, env.clock.monotonic());

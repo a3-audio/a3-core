@@ -47,12 +47,16 @@ juce::var Core::rigJson() const
     {
         const auto host = deckHosts.find (deck);
         const auto channel = decks.channelOf (deck);
+        juce::Array<juce::var> refused;
+        for (const auto& refusedHost : deckClaims.refusedHosts (deck))
+            refused.add (text (refusedHost));
         deckRows.add (objectOf ({ { "deck", deck },
                                   { "present", decks.present (deck, now) },
                                   { "host", host != deckHosts.end() ? text (host->second) : juce::var() },
                                   { "port", deckPort (truth, deck) },
                                   { "channel", channel ? juce::var (*channel) : juce::var() },
-                                  { "last_heard", since (decks.lastHeardOf (deck)) } }));
+                                  { "last_heard", since (decks.lastHeardOf (deck)) },
+                                  { "refused", refused } }));
     }
 
     return objectOf ({ { "motion", objectOf ({ { "followed", textOrNull (motion.followed()) },
