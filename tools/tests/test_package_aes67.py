@@ -68,6 +68,10 @@ def sink_template():
     return a3_osc_render.AES67_SINK_TEMPLATE.read_text()
 
 
+def source_template():
+    return a3_osc_render.AES67_SOURCE_TEMPLATE.read_text()
+
+
 def block(text, start):
     """The `{ ... }` block that opens on the first line matching `start`."""
     begin = re.search(start, text).start()
@@ -157,7 +161,8 @@ class TheTruthNamesTheAudioNetwork(unittest.TestCase):
 
     def test_the_template_writes_none_of_them(self):
         template = (a3_osc_render.AES67_TEMPLATE.read_text()
-                    + a3_osc_render.AES67_SINK_TEMPLATE.read_text())
+                    + a3_osc_render.AES67_SINK_TEMPLATE.read_text()
+                    + a3_osc_render.AES67_SOURCE_TEMPLATE.read_text())
         for written in ("239.69.", "239.255.255.255", "5004", "9875"):
             self.assertNotIn(written, template)
 
@@ -198,9 +203,13 @@ class WhatTheRigSettledOn(unittest.TestCase):
         self.assertEqual(value(create, "node.group"), "pipewire.ptp0")
         self.assertEqual(value(create, "sess.latency.msec"), "12")
 
+    def deck_source(self):
+        """The static receive source of a deck stream (2026-12-06): one per deck
+        and deck row, rendered by the C++ renderer from this template."""
+        return block(source_template(), "libpipewire-module-rtp-source")
+
     def test_deck_streams_are_received_outside_the_ptp_group(self):
-        create = self.rule("~^AES67 deck ")
-        keys = dict(settings(create))
+        keys = dict(settings(self.deck_source()))
         self.assertNotIn("node.group", keys)
         self.assertEqual(keys["node.virtual"], "false")
         self.assertEqual(keys["media.class"], "Audio/Source")
@@ -209,9 +218,17 @@ class WhatTheRigSettledOn(unittest.TestCase):
         # 2026-10-30 at Block 128 (2.9 ms) on the lossy network, decks B and C:
         # 4 ms clean, 2 ms crackled. At Block 64 on 2026-11-07 (clean network):
         # 2 ms was clean for about 15 minutes, then artifacts on both decks;
-        # 3 ms had artifacts; 4 ms was clean. 4 ms is 16 packets of 11 frames
-        # (176; the receiver sees ptime 10 and uses 170).
+        # 3 ms had artifacts; 4 ms was clean.
         self.assertEqual(keys["sess.latency.msec"], "4")
+
+    def test_a_restarted_deck_sender_is_heard_again(self):
+        # A restarted sender has a new SSRC; a source that keeps the old one is
+        # silent for good (bench, 2026-12-06).
+        self.assertEqual(value(self.deck_source(), "sess.ignore-ssrc"), "true")
+
+    def test_the_core_has_no_discovery_rule_for_the_decks(self):
+        # Beside the static sources a rule would make every deck stream twice.
+        self.assertNotIn("~^AES67 deck ", self.rules())
 
     def test_every_receiver_keeps_its_resampler(self):
         # 2026-10-30, review of the one clock: with the clock role steering
@@ -222,20 +239,19 @@ class WhatTheRigSettledOn(unittest.TestCase):
         # is a later, separate, soak-gated step (PROGRAM.md, "The one clock").
         self.assertNotIn("resample.disable", self.text)
 
-    def test_deck_rule_receives_the_whole_packet(self):
+    def test_deck_source_receives_the_whole_packet(self):
         # rtp-source's receive buffer is net.mtu bytes (default 1280); the
-        # deck's packet is 1365 B and was cut to 10 of 11 frames.
-        self.assertEqual(value(self.rule("~^AES67 deck "), "net.mtu"), "1500")
+        # deck's packet was 1365 B and was cut to 10 of 11 frames.
+        self.assertEqual(value(self.deck_source(), "net.mtu"), "1500")
 
-    def test_deck_rule_leaves_the_packet_time_to_the_sdp(self):
-        # PipeWire 1.6.9 reads both from the stream props; setting both is SIGFPE.
-        keys = dict(settings(self.rule("~^AES67 deck ")))
+    def test_deck_source_sets_no_packet_time(self):
+        # PipeWire 1.6.9 died of SIGFPE with both set.
+        keys = dict(settings(self.deck_source()))
         self.assertNotIn("rtp.ptime", keys)
         self.assertNotIn("rtp.framecount", keys)
 
-    def test_deck_rule_comes_before_the_catch_all(self):
+    def test_the_core_rule_comes_before_the_announcements(self):
         rules = self.rules()
-        self.assertLess(rules.index("~^AES67 deck "), rules.index("~^AES67 Core "))
         self.assertLess(rules.index("~^AES67 Core "), rules.index("sess.sap.announce"))
 
     def test_the_core_rule_and_the_deck_rule_are_disjoint(self):

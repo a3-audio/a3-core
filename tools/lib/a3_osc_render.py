@@ -30,6 +30,7 @@ AES67_TEMPLATE = (Path(__file__).resolve().parents[2]
 #: renderer fills it in. This tool renders the rest of the config and no
 #: sender (the 12-channel "AES67 <host> out" was retired on 2026-11-17).
 AES67_SINK_TEMPLATE = AES67_TEMPLATE.with_name("pipewire-aes67-sink.conf.in")
+AES67_SOURCE_TEMPLATE = AES67_TEMPLATE.with_name("pipewire-aes67-source.conf.in")
 
 
 def carries_vu(route):
@@ -93,7 +94,8 @@ def aes67_conf(truth, hostname, template=AES67_TEMPLATE):
     if not port:
         return None
     sap_ip, sap_port = truth.endpoint("aes67", "sap")
-    text = Path(template).read_text().replace("@RTP_SINKS@\n", "")
+    # The senders and the deck receive sources are the C++ renderer's (tests/core/Render.cpp).
+    text = Path(template).read_text().replace("@RTP_SOURCES@\n", "").replace("@RTP_SINKS@\n", "")
     for placeholder, filled in (("@AUDIO_PORT@", port),
                                 ("@SAP_IP@", sap_ip),
                                 ("@SAP_PORT@", str(sap_port))):

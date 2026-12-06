@@ -24,6 +24,7 @@
 #include "SpeakersPage.h"
 #include "SpatialTestData.h"
 #include "StatusPage.h"
+#include "Render.h"
 #include "ZonesPage.h"
 #include "Dropdown.h"
 #include "WorkspaceSwitch.h"
@@ -2559,13 +2560,19 @@ TEST_F (Pages, StatusHasTheDriverAndTheClocksDetail)
 }
 
 // ENGINE's round trip and network (2026-10-31): four "Label: value" lines, values only; the AES67 latency is StemDeck's
-// shipped sender (sess.latency 3 ms, packet 0.25 ms) plus the receiver's buffer read from the rendered config.
+// shipped sender (sess.latency 3 ms, packet 0.25 ms) plus the receiver's buffer read from the rendered config -- since
+// 2026-12-06 from a deck stream's static source, not from a discovery rule.
 TEST_F (Pages, EngineSaysTheRoundTripAndTheAes67Latency)
 {
-    const auto conf = juce::File (A3_APP_SOURCE_DIR).getSiblingFile ("platform-config/debian-x86_64/a3-core/home/aaa/.local/share/a3-core/pipewire/pipewire-aes67.conf.in");
-    const auto receiver = a3app::deckReceiveLatencyMs (conf.loadFileAsString());
+    const auto truth = std::get<a3core::Truth> (a3core::Truth::load (juce::File (A3_PACKAGE_TRUTH), std::nullopt));
+    const auto share = juce::File (A3_PACKAGE_SHARE).getChildFile ("pipewire/pipewire-aes67.conf.in");
+    const auto conf = a3core::aes67Conf (truth, "a3nuc1", share, a3core::layoutFreeTxStreams (truth, "a3nuc1"));
+    ASSERT_TRUE (conf.has_value());
+    const auto receiver = a3app::deckReceiveLatencyMs (juce::String (*conf));
     ASSERT_TRUE (receiver.has_value());
-    EXPECT_DOUBLE_EQ (*receiver, 4.0) << "the deck rule's sess.latency.msec, not the host senders' 12";
+    EXPECT_DOUBLE_EQ (*receiver, 4.0) << "a deck source's sess.latency.msec, not the host senders' 12";
+    // The template alone holds no deck stream: nothing to read there.
+    EXPECT_FALSE (a3app::deckReceiveLatencyMs (share.loadFileAsString()).has_value());
     EXPECT_EQ (a3app::aes67LatencyText (receiver), "7.3 ms");
     EXPECT_FALSE (a3app::deckReceiveLatencyMs ("context.modules = []").has_value());
 

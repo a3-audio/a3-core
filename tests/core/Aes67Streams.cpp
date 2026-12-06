@@ -264,3 +264,85 @@ TEST (Aes67Streams, AnInvalidCoreRowIsDroppedAndSaid)
         EXPECT_NE (problems[0].find ("'" + key + "'"), std::string::npos) << why << ": " << problems[0];
     }
 }
+
+//==============================================================================
+// The deck streams Core receives (2026-12-06): a static source per deck and row, from boot, without SAP.
+
+TEST (Aes67Streams, TheTruthsDeckRangeIsFourDecks)
+{
+    EXPECT_EQ (deckCountOf (shippedTruth()), 4);
+    auto data = shippedTruth().data();
+    data["addresses"].getDynamicObject()->removeProperty ("stemdeck.deck-hello");
+    EXPECT_EQ (deckCountOf (Truth (data)), 0);
+}
+
+TEST (Aes67Streams, EveryDeckReceivesEveryDeckRowDeckByDeck)
+{
+    std::vector<std::string> problems;
+    const auto streams = resolveRxDeckStreams (shippedTruth(), 4, &problems);
+    EXPECT_TRUE (problems.empty()) << problems.front();
+    ASSERT_EQ (streams.size(), 16u);
+    Names sessions;
+    for (const auto& spec : streams)
+        sessions.push_back (spec.session);
+    EXPECT_EQ (Names (sessions.begin(), sessions.begin() + 5),
+               (Names { "AES67 deck A MAIN", "AES67 deck A AUX", "AES67 deck A CUE", "AES67 deck A STEREO", "AES67 deck B MAIN" }));
+    EXPECT_EQ (sessions.back(), "AES67 deck D STEREO");
+    const auto& cMain = streams[8];
+    EXPECT_EQ (cMain.session, "AES67 deck C MAIN");
+    EXPECT_EQ (cMain.key, "deck-main");
+    EXPECT_EQ (cMain.group, "239.69.160.2");
+    EXPECT_EQ (cMain.port, 5004);
+    EXPECT_DOUBLE_EQ (cMain.ptimeMs, 0.25);
+    EXPECT_EQ (cMain.channelNames, numbered ("MAIN", 16));
+    EXPECT_TRUE (cMain.enginePorts.empty());
+    EXPECT_EQ (streams[9].group, "239.69.164.2");
+    EXPECT_EQ (streams[9].channelNames, numbered ("AUX", 9));
+    EXPECT_EQ (streams[10].group, "239.69.168.2");
+    EXPECT_EQ (streams[10].channelNames, numbered ("CUE", 9));
+    EXPECT_EQ (streams[11].group, "239.69.172.2");
+    EXPECT_EQ (streams[11].channelNames, (Names { "MASTER_L", "MASTER_R" }));
+    EXPECT_EQ (streams[0].group, "239.69.160.0");   // deck A: the base itself
+}
+
+TEST (Aes67Streams, NoDeckRowsOrNoDecksReceiveNothing)
+{
+    auto data = shippedTruth().data();
+    data.getDynamicObject()->removeProperty ("aes67_streams");
+    EXPECT_TRUE (resolveRxDeckStreams (Truth (data), 4).empty());
+    EXPECT_TRUE (resolveRxDeckStreams (shippedTruth(), 0).empty());
+    EXPECT_EQ (resolveRxDeckStreams (shippedTruth(), 2).size(), 8u);
+}
+
+TEST (Aes67Streams, ABadDeckRowIsLeftOutAndSaid)
+{
+    for (const auto& [why, key, truth] :
+         std::vector<std::tuple<std::string, std::string, Truth>> {
+             { "45 channels do not fit one packet", "deck-main", withRowChanged ("deck-main", setting ("channels", 45)) },
+             { "port 0", "deck-cue", withRowChanged ("deck-cue", setting ("port", 0)) },
+             { "an unknown deck row", "deck-x", withRowChanged ("deck-aux", setting ("key", "deck-x")) },
+             { "a stereo row of three", "deck-stereo", withRowChanged ("deck-stereo", setting ("channels", 3)) } })
+    {
+        std::vector<std::string> problems;
+        const auto streams = resolveRxDeckStreams (truth, 4, &problems);
+        EXPECT_EQ (streams.size(), 12u) << why;
+        for (const auto& spec : streams)
+            EXPECT_NE (spec.key, key) << why;
+        ASSERT_EQ (problems.size(), 1u) << why;   // said once, not once per deck
+        EXPECT_NE (problems[0].find ("'" + key + "'"), std::string::npos) << why << ": " << problems[0];
+    }
+}
+
+TEST (Aes67Streams, FourDecksOfTheTruthsRowsFitThePacketLimit)
+{
+    for (const auto& spec : resolveRxDeckStreams (shippedTruth(), 4))
+        EXPECT_LE (static_cast<int> (spec.channelNames.size()) * 3 * 11 + 12, 1472) << spec.session;
+}
+
+TEST (Aes67Streams, AChangedDeckRowChangesTheReceiveSignature)
+{
+    const auto shipped = streamsSignature (resolveRxDeckStreams (shippedTruth(), 4));
+    EXPECT_NE (streamsSignature (resolveRxDeckStreams (withRowChanged ("deck-main", setting ("group_base", "239.69.161.0")), 4)), shipped);
+    EXPECT_NE (streamsSignature (resolveRxDeckStreams (withRowChanged ("deck-cue", setting ("channels", 8)), 4)), shipped);
+    EXPECT_EQ (streamsSignature (resolveRxDeckStreams (shippedTruth(), 4)), shipped);
+}

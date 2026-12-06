@@ -37,6 +37,16 @@ std::vector<StreamSpec> resolveTxStreams (const Truth&, const a3::SpatialConfig&
 // resolveTxStreams resolves them, for a caller that cannot read the layout. A zone row is never resolved here.
 std::vector<StreamSpec> layoutFreeTxStreams (const Truth&, const std::string& hostname, std::vector<std::string>* problems = nullptr);
 
+// How many decks the truth has (its stemdeck.deck-hello range, A..D: 4); 0 without that word.
+int deckCountOf (const Truth&);
+
+// The deck streams Core receives: every "deck" row of the table for each deck 1..decks, deck by deck in table order,
+// session "{deck}" filled with the letter, group = group_base + group_step * (deck - 1), the channel names as the deck's
+// sender names them (MAIN1.., AUX1.., CUE1.., MASTER_L/R). A row that cannot be received as written (an unknown deck
+// row, a port outside 1-65535, a ptime not above 0, channels the names do not fit, a packet above the limit) is left out
+// for every deck and said once in `problems`.
+std::vector<StreamSpec> resolveRxDeckStreams (const Truth&, int decks, std::vector<std::string>* problems = nullptr);
+
 // Changes iff a stream's session, group, port, ptime or channel names change.
 std::string streamsSignature (const std::vector<StreamSpec>&);
 

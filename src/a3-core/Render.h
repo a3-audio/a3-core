@@ -30,7 +30,7 @@ inline constexpr const char* envFilePath = ".config/a3/osc.env";
 inline constexpr const char* analyzerConfPath = ".config/beat-analyzer/conf.d/50-a3-osc.env";
 // PipeWire's AES67 instance (a3-aes67.service).
 inline constexpr const char* aes67ConfPath = ".config/pipewire/pipewire-aes67.conf";
-// streamsSignature() of the streams last rendered into it: what a later start compares against.
+// aes67Signature() of what was last rendered into it: what a later start compares against.
 inline constexpr const char* aes67SignaturePath = ".local/state/a3-core/aes67-streams.sig";
 // First line of every file we render; it is how a file of ours is told from one written by hand.
 inline constexpr const char* renderedHeader = "# rendered from a3-osc.json by a3-osc-render -- edit the truth, not this file";
@@ -49,6 +49,12 @@ std::string analyzerBlock (const Truth&);
 // RenderError if a template cannot be read or the main one has no @RTP_SINKS@ line.
 std::optional<std::string> aes67Conf (const Truth&, const std::string& hostname, const juce::File& aes67Template,
                                       const std::vector<StreamSpec>& streams);
+
+// What a rendered AES67 config stands for: the senders' streamsSignature, then the deck streams it receives (none in a
+// truth without deck rows, which leaves the senders' alone). Stored beside the config at aes67SignaturePath.
+std::string aes67Signature (const Truth&, const std::vector<StreamSpec>& txStreams);
+// True unless `renderedSignature` is aes67Signature (truth, txStreams): the rendered config is out of date.
+bool aes67Changed (const std::string& renderedSignature, const Truth&, const std::vector<StreamSpec>& txStreams);
 
 bool isRendered (const juce::File&);
 
