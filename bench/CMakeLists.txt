@@ -12,6 +12,12 @@ add_executable(a3-engine-cpu-bench CpuBenchMain.cpp)
 target_link_libraries(a3-engine-cpu-bench PRIVATE a3-engine-bench-lib)
 target_compile_options(a3-engine-cpu-bench PRIVATE -Wall -Wextra -Werror=switch)
 
+# Fixed input and controls through ChannelStrip and DeckStrip, one hash per case: the bit-exact
+# before/after check for moving the strip units (not a gtest, the runners' counts stay).
+add_executable(a3-strip-hash StripHashMain.cpp)
+target_link_libraries(a3-strip-hash PRIVATE a3-engine)
+target_compile_options(a3-strip-hash PRIVATE -Wall -Wextra -Werror=switch)
+
 # The JACK host: libjack from pkg-config (pipewire-jack on the rig).
 option(A3_ENGINE_BENCH "Build a3-engine-bench, the headless JACK host" ON)
 if(A3_ENGINE_BENCH)
