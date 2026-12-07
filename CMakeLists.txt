@@ -70,12 +70,11 @@ target_link_libraries(a3-clock PUBLIC a3-engine-juce)
 target_compile_options(a3-clock PRIVATE -Wall -Wextra -Werror=switch)
 
 add_library(a3-engine STATIC
-    src/a3-engine/SmoothEQ3.cpp src/a3-engine/Isolator3.cpp src/a3-engine/Meters.cpp src/a3-engine/DjFilter.cpp
-    src/a3-engine/ChannelStrip.cpp src/a3-engine/DeckStrip.cpp src/a3-engine/ChannelSelect.cpp src/a3-engine/SpatialConfig.cpp src/a3-engine/SpatialBus.cpp src/a3-engine/AmbiEncoderBus.cpp src/a3-engine/EngineConfig.cpp
+    src/a3-engine/ChannelSelect.cpp src/a3-engine/SpatialConfig.cpp src/a3-engine/SpatialBus.cpp src/a3-engine/AmbiEncoderBus.cpp src/a3-engine/EngineConfig.cpp
     src/a3-engine/DelayModulation.cpp src/a3-engine/EngineStages.cpp src/a3-engine/OutputGate.cpp src/a3-engine/Engine.cpp
     src/a3-engine/VuTaps.cpp src/a3-engine/VuBundles.cpp src/a3-engine/DeckLetters.cpp src/a3-engine/DecoderSummary.cpp)
 target_include_directories(a3-engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/a3-engine)
-target_link_libraries(a3-engine PUBLIC a3-engine-juce a3-engine-core a3-iem a3-delay)
+target_link_libraries(a3-engine PUBLIC a3-engine-juce a3-engine-core a3-strip a3-iem a3-delay)
 target_compile_options(a3-engine PRIVATE -Wall -Wextra -Werror=switch)
 
 # libjack for the app and the bench (a3-links brings its own from a3-library).
