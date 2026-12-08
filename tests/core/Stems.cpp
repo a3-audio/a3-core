@@ -571,3 +571,17 @@ TEST (Stems, AnOldOrGarbledFileNeverRaises)
         EXPECT_EQ (s.cursors, (std::array<int, 4> { analogInput, analogInput, analogInput, analogInput })) << data;
     }
 }
+
+TEST (Stems, ForgettingADeckEmptiesOnlyThatDecksBuses)
+{
+    // Several StemDeck hosts: one falling silent takes only the buses it reported off.
+    Stems s;
+    s.report (1, bit (1));
+    s.report (4, bit (5));
+    s.report (5, bit (2));
+    s.report (8, bit (5));
+    s.forgetDeck (2);
+    EXPECT_EQ (s.masks, (std::array<int, Stems::pairs> { bit (1), 0, 0, bit (5), 0, 0, 0, 0 }));
+    s.forgetDeck (1);
+    EXPECT_EQ (s.masks, (std::array<int, Stems::pairs> {}));
+}

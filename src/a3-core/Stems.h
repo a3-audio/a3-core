@@ -69,6 +69,8 @@ public:
     bool report (int pair, int mask);
     // StemDeck is gone: nothing is on any bus.
     void forget();
+    // Deck `deck` (1-2) is gone: none of its stems is on any bus. The other deck keeps its switches.
+    void forgetDeck (int deck);
 
     int channelMask (int index) const;
     bool playsOnReturn (int pair) const;

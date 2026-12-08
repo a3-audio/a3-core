@@ -87,6 +87,12 @@ bool Stems::report (int pair, int mask)
 
 void Stems::forget() { masks.fill (0); }
 
+void Stems::forgetDeck (int deck)
+{
+    for (int stem = 1; stem <= stemsPerDeck; ++stem)
+        masks[static_cast<size_t> ((deck - 1) * stemsPerDeck + stem - 1)] = 0;
+}
+
 bool Stems::isOn (int pair, int bus) const { return (masks[static_cast<size_t> (pair - 1)] & bitOf (bus)) != 0; }
 
 int Stems::channelMask (int index) const
