@@ -60,4 +60,11 @@ std::vector<std::string> DeckClaims::refusedHosts (int deck) const
     const auto list = refused.find (deck);
     return list != refused.end() ? list->second : std::vector<std::string> {};
 }
+
+bool DeckClaims::onlyRefused (const std::string& host, double now) const
+{
+    const auto listed = [&host] (const auto& entry) { return std::find (entry.second.begin(), entry.second.end(), host) != entry.second.end(); };
+    const auto holds = [&] (const auto& entry) { return holder (entry.first, now) == host; };
+    return std::any_of (refused.begin(), refused.end(), listed) && std::none_of (claims.begin(), claims.end(), holds);
+}
 }

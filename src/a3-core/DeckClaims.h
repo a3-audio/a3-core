@@ -35,6 +35,8 @@ public:
     std::vector<Refusal> takeRefusals();
     // The hosts refused for a letter since they last held it, in the order they were refused.
     std::vector<std::string> refusedHosts (int deck) const;
+    // True when `host` was refused for a letter and holds none: a deck host Core does not follow.
+    bool onlyRefused (const std::string& host, double now) const;
 
 private:
     bool silent (const Claim& claim, double now) const { return now - claim.lastHeard > releaseAfterSeconds; }

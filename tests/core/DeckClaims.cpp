@@ -122,3 +122,34 @@ TEST (DeckClaims, TheLastClaimIsKeptThroughSilenceForTheTakeoverLine)
     EXPECT_DOUBLE_EQ (last->lastHeard, 10.0);
     EXPECT_FALSE (claims.lastClaim (2).has_value());
 }
+
+TEST (DeckClaims, AHostRefusedForALetterAndHoldingNoneIsOnlyRefused)
+{
+    DeckClaims claims;
+    claims.hello (3, nuc2, 0.0);
+    claims.hello (3, motion, 1.0);
+    EXPECT_TRUE (claims.onlyRefused (motion, 1.0));
+    EXPECT_FALSE (claims.onlyRefused (nuc2, 1.0));
+    EXPECT_FALSE (claims.onlyRefused ("192.168.8.40", 1.0));   // never heard
+}
+
+TEST (DeckClaims, AHostHoldingAnotherLetterIsNotOnlyRefused)
+{
+    DeckClaims claims;
+    claims.hello (3, nuc2, 0.0);
+    claims.hello (2, motion, 0.0);
+    claims.hello (3, motion, 1.0);
+    EXPECT_FALSE (claims.onlyRefused (motion, 1.0));
+}
+
+TEST (DeckClaims, AHostThatTookTheLetterOverIsNoLongerOnlyRefused)
+{
+    DeckClaims claims;
+    claims.hello (3, nuc2, 0.0);
+    claims.hello (3, motion, 1.0);
+    claims.hello (3, motion, 31.0);
+    EXPECT_FALSE (claims.onlyRefused (motion, 31.0));
+    EXPECT_FALSE (claims.onlyRefused (nuc2, 31.0));   // silent, not refused yet
+    claims.hello (3, nuc2, 32.0);
+    EXPECT_TRUE (claims.onlyRefused (nuc2, 32.0));
+}
