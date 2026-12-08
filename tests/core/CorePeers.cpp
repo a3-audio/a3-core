@@ -454,20 +454,18 @@ TEST (CorePeers, TheRivalIsNamedBeforeTheEarlyReturnTwoMotions)
     EXPECT_EQ (rig.sendLines(), (std::vector<std::string> { "motion /prodj/live i:0" }));
 }
 
-TEST (CorePeers, TheStemdeckWatchIsToldWhatIsLocal)
+TEST (CorePeers, TheRigsOwnStemdeckIsFollowedAtOnceBesideARemoteOne)
 {
-    // A StemDeck on another machine keeps the lead over the rig's own: after its silence the rig's
-    // hello only notices the silence, and the next one is followed.
+    // Every host is followed (gap H): the rig's own is asked at its first hello, whatever the remote one
+    // does; the remote one's silence is noticed by that hello. Who leads is StemdeckHosts' (local last).
     CoreRig rig;
     rig.stemdeckHello ("192.168.8.30");
     rig.at (61.0);
     rig.clear();
     rig.stemdeckHello ("127.0.0.2");
-    EXPECT_TRUE (rig.to ("stemdeck").empty());
-    EXPECT_TRUE (has (rig.journal(), "stemdeck: silent for a minute, its buses are empty"));
-    rig.at (61.5);
-    rig.stemdeckHello ("127.0.0.2");
     EXPECT_EQ (rig.to ("stemdeck"), (std::vector<std::string> { "/stemdeck/recall i:1", "/prodj/live i:0" }));
+    EXPECT_EQ (rig.targetsOf ("stemdeck"), (std::vector<std::string> { "127.0.0.2:7780", "127.0.0.2:7780" }));
+    EXPECT_TRUE (has (rig.journal(), "stemdeck: 192.168.8.30 silent for a minute, its buses are empty"));
 }
 
 TEST (CorePeers, GoesOnToTheFollowedMotionWhenItIsRemote)
@@ -517,44 +515,28 @@ TEST (CorePeers, AHelloOpensTheGateOnlyAfterMotionIsTold)
 }
 
 //==============================================================================
-// test_core_one_stemdeck_wiring
+// test_core_one_stemdeck_wiring, since gap H (2026-12-08) every StemDeck host: the rival rule is gone.
 
-TEST (CorePeers, TheWatchFollowsOneAtATime)
+TEST (CorePeers, ASecondStemdeckIsSaidOnce)
 {
     CoreRig rig;
     rig.stemdeckHello ("127.0.0.2");
-    rig.clear();
     rig.stemdeckHello ("192.168.8.30");
-    EXPECT_TRUE (rig.to ("stemdeck").empty());
-    EXPECT_TRUE (rig.targetsOf ("stemdeck").empty());
+    rig.stemdeckHello ("192.168.8.30");
+    EXPECT_EQ (startingWith (rig.journal(), "stemdeck: also following 192.168.8.30").size(), 1u);
+    EXPECT_TRUE (startingWith (rig.journal(), "stemdeck: a second StemDeck").empty());
 }
 
-TEST (CorePeers, ARivalIsSaidInTheJournalTwoStemDecks)
+TEST (CorePeers, AHelloInTimeFromAHostFollowedSendsNothing)
 {
     CoreRig rig;
     rig.stemdeckHello ("127.0.0.2");
     rig.stemdeckHello ("192.168.8.30");
-    rig.stemdeckHello ("192.168.8.30");
-    EXPECT_EQ (startingWith (rig.journal(), "stemdeck: a second StemDeck at 192.168.8.30").size(), 1u);
-}
-
-TEST (CorePeers, TheRivalIsNamedBeforeTheEarlyReturnTwoStemDecks)
-{
-    CoreRig rig;
-    rig.stemdeckHello ("127.0.0.2");
     rig.clear();
-    rig.stemdeckHello ("192.168.8.30");   // not news for the link, said all the same
-    EXPECT_EQ (startingWith (rig.journal(), "stemdeck: a second StemDeck").size(), 1u);
+    rig.at (30.0);
+    rig.stemdeckHello ("192.168.8.30");
+    rig.stemdeckHello ("127.0.0.2");
     EXPECT_EQ (rig.sends(), 0u);
-}
-
-TEST (CorePeers, ItNamesTheHostFollowed)
-{
-    CoreRig rig;
-    rig.stemdeckHello ("127.0.0.2");
-    rig.stemdeckHello ("192.168.8.30");
-    EXPECT_TRUE (has (rig.journal(), "stemdeck: a second StemDeck at 192.168.8.30 while following 127.0.0.2 -- only one may run; "
-                                     "still following 127.0.0.2"));
 }
 
 //==============================================================================
@@ -708,7 +690,7 @@ TEST (CorePeers, StemdecksPlaceIsToldOnlyFromAStemdeckHeard)
     // The joining app is told before its own hello notices StemDeck's silence (B1's order).
     rig.hello (deskAt (60), "prodj");
     EXPECT_TRUE (has (rig.to ("prodj@192.168.8.60"), "/core/device/at s:stemdeck s:192.168.8.30"));
-    EXPECT_TRUE (has (rig.journal(), "stemdeck: silent for a minute, its buses are empty"));
+    EXPECT_TRUE (has (rig.journal(), "stemdeck: 192.168.8.30 silent for a minute, its buses are empty"));
     rig.clear();
     rig.osc (deskAt (60), "/state/recall");
     EXPECT_TRUE (startingWith (rig.to ("prodj@192.168.8.60"), "/core/device/at").empty());
@@ -1402,4 +1384,129 @@ TEST (CorePeers, AHelloForADeckOutsideTheTruthsRangeClaimsNothing)
     EXPECT_TRUE (startingWith (rig.journal(), "stemdeck: deck").empty());
     rig.deckHello (1, rivalC);   // and the host can still take a letter in range
     EXPECT_EQ (rig.targetsOf ("stemdeck-A"), (std::vector<std::string> { "192.168.8.30:7780" }));
+}
+
+//==============================================================================
+// Several StemDeck hosts (gap H, 2026-12-08): deck B on one machine, deck C on another, both followed.
+
+namespace
+{
+const Endpoint deckHostB { "192.168.8.30", 6000 };
+
+// Both deck hosts as they come up: the device hello, then the deck's own.
+void twoDeckHostsSayHello (CoreRig& rig)
+{
+    rig.stemdeckHello (deckHostB.host);
+    rig.deckHello (2, deckHostB);
+    rig.stemdeckHello (deckHostC.host);
+    rig.deckHello (3, deckHostC);
+}
+
+std::vector<std::string> sortedTargets (const CoreRig& rig, const std::string& client)
+{
+    auto targets = rig.targetsOf (client);
+    std::sort (targets.begin(), targets.end());
+    return targets;
+}
+}
+
+TEST (CorePeers, EveryDeckHostIsFollowedAndAskedForEverything)
+{
+    CoreRig rig;
+    twoDeckHostsSayHello (rig);
+    EXPECT_EQ (sortedTargets (rig, "stemdeck"),
+               (std::vector<std::string> { "192.168.8.20:7780", "192.168.8.20:7780", "192.168.8.30:7780", "192.168.8.30:7780" }));
+    EXPECT_TRUE (startingWith (rig.journal(), "stemdeck: a second StemDeck").empty());
+    EXPECT_TRUE (has (rig.journal(), "stemdeck: also following 192.168.8.20"));
+}
+
+TEST (CorePeers, EachDeckHostsLetterAndTempoCount)
+{
+    // Per letter since the deck claims: B and C each answered on their own port, each tempo heard.
+    CoreRig rig (CoreRig::WithOptions {}, onThePackagesTruth());
+    rig.engineHello ("boot-1");
+    twoDeckHostsSayHello (rig);
+    EXPECT_EQ (rig.targetsOf ("stemdeck-B").front(), "192.168.8.30:7781");
+    EXPECT_EQ (rig.targetsOf ("stemdeck-C").front(), "192.168.8.20:7782");
+    rig.clear();
+    deckTempo (rig, deckHostC, 3, 124.0, 1, 1);
+    EXPECT_EQ (temposSent (rig), (std::vector<std::string> { "/delay/bpm f:124" }));
+    deckTempo (rig, deckHostC, 3, 124.0, 0, 0);
+    deckTempo (rig, deckHostB, 2, 128.0, 1, 1);
+    EXPECT_EQ (temposSent (rig).back(), "/delay/bpm f:128");
+}
+
+TEST (CorePeers, LiveGoesToEveryDeckHost)
+{
+    CoreRig rig;
+    twoDeckHostsSayHello (rig);
+    rig.clear();
+    prodjJoinsAndSwitchesLiveOn (rig);
+    const auto targets = liveTargets (rig, "stemdeck");
+    EXPECT_TRUE (has (targets, "stemdeck 192.168.8.30:7780"));
+    EXPECT_TRUE (has (targets, "stemdeck 192.168.8.20:7780"));
+    EXPECT_TRUE (has (targets, "stemdeck-B 192.168.8.30:7781"));
+    EXPECT_TRUE (has (targets, "stemdeck-C 192.168.8.20:7782"));
+    EXPECT_EQ (targets.size(), 4u);
+}
+
+TEST (CorePeers, APreviewFromAnyDeckHostFollowedGoesOn)
+{
+    CoreRig rig;
+    twoDeckHostsSayHello (rig);
+    rig.clear();
+    const std::vector<OscArg> preview { pyStr ("drop"), pyStr ("end"), pyInt (-1), pyFloat (0.9) };
+    rig.osc (deckHostC, "/stemdeck/ahead", preview);
+    rig.osc (deckHostB, "/stemdeck/ahead", preview);
+    EXPECT_EQ (startingWith (rig.to ("motion"), "/stemdeck/ahead").size(), 2u);
+}
+
+TEST (CorePeers, ASilentHostTakesOnlyItsOwnBusesOff)
+{
+    // The two-deck app on the rig reports deck 1, another host deck 2; the rig's app falls silent.
+    CoreRig rig;
+    rig.stemdeckHello ("127.0.0.2");
+    rig.osc (rig.deckA, "/stemdeck/1/1/buses", { pyInt (1) });
+    rig.stemdeckHello (deckHostB.host);
+    rig.osc (deckHostB, "/stemdeck/2/2/buses", { pyInt (2) });
+    EXPECT_TRUE (has (rig.to ("mixer"), "/channel/1/stem i:1"));
+    EXPECT_TRUE (has (rig.to ("mixer"), "/channel/2/stem i:32"));
+    rig.at (50.0);
+    rig.stemdeckHello (deckHostB.host);
+    rig.clear();
+    rig.at (61.0);
+    rig.stemdeckHello (deckHostB.host);
+    EXPECT_TRUE (has (rig.journal(), "stemdeck: 127.0.0.2 silent for a minute, its buses are empty"));
+    EXPECT_TRUE (has (rig.to ("mixer"), "/channel/1/stem i:0"));
+    EXPECT_FALSE (has (rig.to ("mixer"), "/channel/2/stem i:0"));
+    rig.clear();
+    rig.at (122.0);
+    rig.motionHello();
+    EXPECT_TRUE (has (rig.journal(), "stemdeck: 192.168.8.30 silent for a minute, its buses are empty"));
+    EXPECT_TRUE (has (rig.to ("mixer"), "/channel/2/stem i:0"));
+}
+
+TEST (CorePeers, ThePointerGoesToTheLeadOnly)
+{
+    CoreRig rig;
+    twoDeckHostsSayHello (rig);
+    prodjJoinsAndSwitchesLiveOn (rig);
+    rig.clear();
+    rig.osc (deskAt (60), "/stemdeck/pointer", { pyInt (1), pyFloat (0.5), pyFloat (0.5) });
+    EXPECT_EQ (rig.targetsOf ("stemdeck"), (std::vector<std::string> { "192.168.8.30:7780" }));
+}
+
+TEST (CorePeers, WhenTheLeadFallsSilentTheProdjAppIsToldTheNext)
+{
+    CoreRig rig;
+    twoDeckHostsSayHello (rig);
+    rig.hello (deskAt (60), "prodj");
+    EXPECT_TRUE (has (rig.to ("prodj@192.168.8.60"), "/core/device/at s:stemdeck s:192.168.8.30"));
+    rig.at (50.0);
+    rig.stemdeckHello (deckHostC.host);
+    rig.clear();
+    rig.at (61.0);
+    rig.stemdeckHello (deckHostC.host);
+    EXPECT_EQ (startingWith (rig.to ("prodj@192.168.8.60"), "/core/device/at"),
+               (std::vector<std::string> { "/core/device/at s:stemdeck s:192.168.8.20" }));
 }

@@ -59,12 +59,16 @@ juce::var Core::rigJson() const
                                   { "refused", refused } }));
     }
 
+    juce::Array<juce::var> stemdeckHostRows;
+    for (const auto& host : stemdeckHosts.hosts())
+        stemdeckHostRows.add (text (host));
+
     return objectOf ({ { "motion", objectOf ({ { "followed", textOrNull (motion.followed()) },
                                                { "remote", motion.remote() },
                                                { "last_heard", since (motion.lastHeard()) } }) },
                        { "desks", deskRows },
                        { "decks", deckRows },
-                       { "stemdeck", objectOf ({ { "host", textOrNull (stemdeckWatch.host()) } }) },
+                       { "stemdeck", objectOf ({ { "host", textOrNull (stemdeckHosts.lead()) }, { "hosts", stemdeckHostRows } }) },
                        { "prodj_live", prodjLive.on() },
                        { "tempo_source", text (tempo.source()) },
                        { "engine", objectOf ({ { "heard", engineHeard() },

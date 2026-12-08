@@ -196,35 +196,70 @@ void Core::engineDeckStereo (const Endpoint& from, const OscMessage& message)
 //==============================================================================
 // StemDeck.
 
-// stemdeck_said_hello: when it is news, learn where StemDeck listens and ask it for everything.
+// stemdeck_said_hello: every StemDeck host is followed (gap H, 2026-12-08: deck B on one machine, deck C on
+// another), not one at a time. When a host is news, learn where it listens and ask it for everything.
 void Core::stemdeckSaidHello (const std::string& host, double now)
 {
-    const bool news = stemdeckWatch.hello (host, now);
-    for (const auto& rival : stemdeckWatch.takeRivals())
-    {
-        const auto followed = stemdeckWatch.host().value_or ("None");
-        say ("stemdeck: a second StemDeck at " + rival + " while following " + followed + " -- only one may run; still following " + followed);
-    }
-    if (! news)
+    const auto leadBefore = stemdeckHosts.lead();
+    if (! stemdeckHosts.hello (host, now))
         return;
-    const Endpoint target { host, truth.endpoint ("stemdeck", "osc").port };
-    stemdeckClient = Client { "stemdeck", target };
-    stemdeckTarget = target;
-    send (*stemdeckClient, Message { truth.address ("stemdeck.recall"), pyInt (1) });
-    send (*stemdeckClient, Message { truth.address ("prodj.live"), pyInt (liveValue()) });
-    tellProdjWhere ("stemdeck", host);
+    if (stemdeckHosts.hosts().size() > 1)
+        say ("stemdeck: also following " + host);
+    const auto client = stemdeckClientAt (host);
+    send (client, Message { truth.address ("stemdeck.recall"), pyInt (1) });
+    send (client, Message { truth.address ("prodj.live"), pyInt (liveValue()) });
+    if (stemdeckHosts.lead() == host)
+        tellProdjWhere ("stemdeck", host);
+    else
+        tellProdjOfANewLead (leadBefore);
 }
 
-// notice_stemdeck_silence: a minute without StemDeck's hello, nothing is on its buses any more; each
-// channel keeps its source.
+// notice_stemdeck_silence: a minute without a host's hello, nothing it reported is on the buses any more;
+// each channel keeps its source. The other hosts' decks keep theirs.
 void Core::noticeStemdeckSilence (double now)
 {
-    if (! stemdeckWatch.silence (now))
+    const auto leadBefore = stemdeckHosts.lead();
+    const auto gone = stemdeckHosts.silence (now);
+    if (gone.empty())
         return;
-    say ("stemdeck: silent for a minute, its buses are empty");
-    stemdeckClient.reset();
-    stems.forget();
+    for (const auto& host : gone)
+    {
+        say ("stemdeck: " + host + " silent for a minute, its buses are empty");
+        for (auto reported = busReporters.begin(); reported != busReporters.end();)
+        {
+            if (reported->second != host)
+            {
+                ++reported;
+                continue;
+            }
+            stems.forgetDeck (reported->first);
+            reported = busReporters.erase (reported);
+        }
+    }
     speakStems (false);
+    tellProdjOfANewLead (leadBefore);
+}
+
+// A pro-DJ app is told where StemDeck runs: the lead. When the lead moved to another host still followed, it
+// hears the new one; when none is left, it keeps the last place, as it did with one StemDeck.
+void Core::tellProdjOfANewLead (const std::optional<std::string>& leadBefore)
+{
+    const auto lead = stemdeckHosts.lead();
+    if (lead && lead != leadBefore)
+        tellProdjWhere ("stemdeck", *lead);
+}
+
+Client Core::stemdeckClientAt (const std::string& host) const
+{
+    return Client { "stemdeck", { host, truth.endpoint ("stemdeck", "osc").port } };
+}
+
+std::vector<Client> Core::stemdeckClients() const
+{
+    std::vector<Client> clients;
+    for (const auto& host : stemdeckHosts.hosts())
+        clients.push_back (stemdeckClientAt (host));
+    return clients;
 }
 
 // forward_ahead: StemDeck's preview, on to the Motion Core follows -- unchanged, and never noted: a
@@ -450,7 +485,7 @@ void Core::tellProdjWhere (const std::string& device, const std::string& host)
 void Core::tellProdj (const Client& client)
 {
     const std::vector<std::pair<std::string, std::optional<std::string>>> places {
-        { "motion", motion.followed() }, { "stemdeck", stemdeckClient ? stemdeckWatch.host() : std::nullopt } };
+        { "motion", motion.followed() }, { "stemdeck", stemdeckHosts.lead() } };
     for (const auto& [device, host] : places)
         if (host)
             send (client, OscMessage { truth.address ("core.device-at"),
@@ -500,8 +535,8 @@ void Core::announceLive()
     for (const auto& [host, client] : deskClients)
         listeners.push_back (client);
     listeners.push_back (motionClient);
-    if (stemdeckClient)
-        listeners.push_back (*stemdeckClient);
+    for (const auto& client : stemdeckClients())
+        listeners.push_back (client);
     for (const auto& client : deckListeners())
         listeners.push_back (client);
     for (const auto& client : listeners)
@@ -509,12 +544,12 @@ void Core::announceLive()
 }
 
 // deck_listeners: each deck's own port, for a word meant for StemDeck as a whole. Deck A may be the
-// base port itself: never twice to one host:port.
+// base port of a StemDeck host followed: never twice to one host:port.
 std::vector<Client> Core::deckListeners() const
 {
     std::vector<Endpoint> taken;
-    if (stemdeckClient && stemdeckTarget)
-        taken.push_back (*stemdeckTarget);
+    for (const auto& client : stemdeckClients())
+        taken.push_back (client.to);
     std::vector<Client> clients;
     for (const auto& [deck, client] : deckClients)   // a std::map: sorted by deck
     {
@@ -540,7 +575,9 @@ void Core::pointerHandler (const Endpoint& from, const OscMessage& message)
     trafficTable.seenList (Direction::in, message.address, message.args, origin, env.clock.monotonic());
     if (! prodjLive.admits (saidKinds.gateName (origin, from.host, from.port), key))
         return;
-    const auto target = key == "stemdeck.pointer" ? stemdeckClient : std::optional<Client> (motionClient);
+    const auto lead = stemdeckHosts.lead();
+    const auto target = key == "stemdeck.pointer" ? (lead ? std::optional<Client> (stemdeckClientAt (*lead)) : std::nullopt)
+                                                  : std::optional<Client> (motionClient);
     if (target)
         send (*target, OscMessage { message.address, sentOnAsPython (message.args) });
 }

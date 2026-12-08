@@ -38,6 +38,7 @@
 #include "TempoSource.h"
 #include "StartupRecall.h"
 #include "StateFile.h"
+#include "StemdeckHosts.h"
 #include "Stems.h"
 #include "Subscribers.h"
 #include "Traffic.h"
@@ -209,6 +210,10 @@ private:
     void motionSaidHello (const std::string& host, double now);
     void deskSaidHello (const std::string& host, double now, const std::string& kind);
     void noticeStemdeckSilence (double now);
+    void letStemdeckHostGo (const std::string& host);
+    void tellProdjOfANewLead (const std::optional<std::string>& leadBefore);
+    Client stemdeckClientAt (const std::string& host) const;
+    std::vector<Client> stemdeckClients() const;
     void sendToSelf (const std::string& address, const OscArg& value);
     std::vector<Message> theEveningToReplay() const;
     bool takeStemReport (const std::map<std::string, int>& fields, const OscArg* value);
@@ -272,9 +277,9 @@ private:
     // A NaN was just put into the state (B1: a new float object, so the state differs from the last).
     bool nanArrived = false;
 
-    std::optional<Client> stemdeckClient;
-    std::optional<Endpoint> stemdeckTarget;
-    HelloWatch stemdeckWatch;
+    // Every StemDeck host followed, and which host last reported each deck's buses: its silence empties them.
+    StemdeckHosts stemdeckHosts;
+    std::map<int, std::string> busReporters;
 
     Dispatcher dispatcher;
 };

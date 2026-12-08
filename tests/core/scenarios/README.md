@@ -205,6 +205,11 @@ with the reason, and is never re-recorded. The runner compares it as strictly as
   delay page it also holds the four `/aux-return/delay/*` words the start-up recall says to every
   subscriber, because the truth lists mixer, desk and motion as their receivers (the engine truth has
   them, B1's does not): inserted, nothing else moved.
+- `stemdeck-two-deck-reports` (gap H, 2026-12-08): recorded by B1, then changed where Core now follows
+  every StemDeck host and B1 followed one. At 0.5 the second host is followed (journal line, recall and
+  LIVE to it, and, as a host on another machine, the lead the pro-DJ app is told); at 91.2 each silent host
+  is said on its own; the two `seen.json` snapshots count those sends. Taken from the C++ transcript after
+  checking that nothing else differs; never re-record it.
 
 ## The rig's own files
 

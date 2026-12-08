@@ -29,9 +29,4 @@ std::optional<std::vector<OscArg>> aheadArguments (const std::vector<OscArg>& ar
 
     return std::vector<OscArg> { section, following, bars, pyFloat (*pythonFloat (energy)) };
 }
-
-bool fromTheFollowed (const std::string& senderHost, const std::optional<std::string>& followedHost)
-{
-    return followedHost.has_value() && senderHost == *followedHost;
-}
 }

@@ -92,19 +92,5 @@ TEST (Ahead, AnythingElseIsNotPassedOn)
         EXPECT_FALSE (aheadArguments (arguments).has_value()) << arguments.size() << " arguments";
 }
 
-// WhoMaySayIt
-
-TEST (Ahead, TheStemdeckCoreFollows)
-{
-    EXPECT_TRUE (fromTheFollowed ("192.168.8.20", std::string ("192.168.8.20")));
-}
-
-TEST (Ahead, NotAnotherOne)
-{
-    EXPECT_FALSE (fromTheFollowed ("127.0.0.1", std::string ("192.168.8.20")));
-}
-
-TEST (Ahead, NotWhileCoreFollowsNone)
-{
-    EXPECT_FALSE (fromTheFollowed ("192.168.8.20", std::nullopt));
-}
+// WhoMaySayIt: every StemDeck host Core follows (gap H); tested in CorePeers (OnlyFromTheFollowedStemdeck,
+// APreviewFromAnyDeckHostFollowedGoesOn), since the rule now asks Core's StemdeckHosts.

@@ -1208,6 +1208,22 @@ TEST (CoreApi, ASendOfSeveralArgumentsIsAListInTheTable)
     EXPECT_TRUE (found);
 }
 
+// Every StemDeck host Core follows is in the view, the lead first named as before.
+TEST (CoreApi, TheViewListsEveryStemdeckHostFollowed)
+{
+    CoreRig rig;
+    rig.stemdeckHello ("192.168.8.30");
+    rig.stemdeckHello ("192.168.8.20");
+    rig.core->publishView();
+    const auto stemdeck = property (parsedRig (rig), "stemdeck");
+    EXPECT_EQ (stemdeck["host"].toString(), "192.168.8.30");
+    ASSERT_TRUE (stemdeck["hosts"].isArray());
+    const auto hosts = rowsOf (stemdeck["hosts"]);
+    ASSERT_EQ (hosts.size(), 2u);
+    EXPECT_EQ (hosts[0].toString(), "192.168.8.30");
+    EXPECT_EQ (hosts[1].toString(), "192.168.8.20");
+}
+
 TEST (CoreApi, APointerArrivesAsAListEvenWhenRefused)
 {
     // B1 records list(osc_arguments) for a pointer, and records it before the LIVE gate.

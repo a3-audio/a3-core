@@ -308,7 +308,7 @@ void Core::stemdeckHandler (const Endpoint& from, const OscMessage& message)
     seen (message, value, origin);
     if (key == "stemdeck.ahead")
     {
-        if (fromTheFollowed (from.host, stemdeckWatch.host()))
+        if (stemdeckHosts.follows (from.host))
             forwardAhead (message, origin);
         return;
     }
@@ -319,6 +319,7 @@ void Core::stemdeckHandler (const Endpoint& from, const OscMessage& message)
         trafficTable.unknown (message.address, value, origin, env.clock.monotonic());
         return;
     }
+    busReporters[fields.at ("deck")] = from.host;
     speakStems (false);
 }
 

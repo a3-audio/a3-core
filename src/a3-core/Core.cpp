@@ -52,7 +52,7 @@ Core::Core (CoreEnvironment environment, CoreArgs coreArgs)
       stateFile (statePath), eveningFile (eveningPath),
       startupRecall (env.newToken()),
       decks (channelCountOf (truth), deckCountOf (truth)),
-      stemdeckWatch (stemdeckSilence, [this] (const std::string& host) { return isThisMachine (host, motionOwnHosts); }, true)
+      stemdeckHosts (stemdeckSilence, [this] (const std::string& host) { return isThisMachine (host, motionOwnHosts); })
 {
     // What B1 does at import, before the main block: the state file read back into the channels and
     // the stem mirror (apply_state, apply_stems).

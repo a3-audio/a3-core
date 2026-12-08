@@ -325,7 +325,7 @@ TEST (CoreValues, AStemdeckHelloIsHeardBeforeTheSilenceCheck)
     rig.stemdeckHello ("127.0.0.2");
     rig.at (100.0);
     rig.stemdeckHello ("127.0.0.2");
-    EXPECT_FALSE (has (rig.journal(), "stemdeck: silent for a minute, its buses are empty"));
+    EXPECT_FALSE (has (rig.journal(), "stemdeck: 127.0.0.2 silent for a minute, its buses are empty"));
 }
 
 TEST (CoreValues, EveryHelloChecksForSilence)
@@ -334,7 +334,7 @@ TEST (CoreValues, EveryHelloChecksForSilence)
     rig.stemdeckHello ("127.0.0.2");
     rig.at (100.0);
     rig.motionHello();
-    EXPECT_EQ (count (rig.journal(), "stemdeck: silent for a minute, its buses are empty"), 1);
+    EXPECT_EQ (count (rig.journal(), "stemdeck: 127.0.0.2 silent for a minute, its buses are empty"), 1);
 }
 
 TEST (CoreValues, SilenceUnmutesAnalogAndShowsA)
@@ -363,14 +363,13 @@ TEST (CoreValues, SilenceLeavesTheChannelSourcesAlone)
 
 TEST (CoreValues, TheHelloAndTheSilenceAskTheWatch)
 {
+    // Every StemDeck host is followed (gap H): the second is asked for everything as the first was.
     CoreRig rig;
     rig.stemdeckHello ("127.0.0.2");
     rig.stemdeckHello ("192.168.8.70");
-    EXPECT_TRUE (has (rig.journal(), "stemdeck: a second StemDeck at 192.168.8.70 while following 127.0.0.2 -- only one may run; "
-                                     "still following 127.0.0.2"));
-    EXPECT_EQ (rig.to ("stemdeck").size(), 2u);
-    for (const auto& entry : rig.net.transcript)
-        EXPECT_NE (entry["host"].toString(), "192.168.8.70");
+    EXPECT_TRUE (has (rig.journal(), "stemdeck: also following 192.168.8.70"));
+    EXPECT_EQ (rig.to ("stemdeck").size(), 4u);
+    EXPECT_EQ (count (rig.targetsOf ("stemdeck"), "192.168.8.70:7780"), 2);
 }
 
 TEST (CoreValues, TheStemdeckFamilyIsMapped)
