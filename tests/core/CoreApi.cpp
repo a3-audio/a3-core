@@ -1224,6 +1224,20 @@ TEST (CoreApi, TheViewListsEveryStemdeckHostFollowed)
     EXPECT_EQ (hosts[1].toString(), "192.168.8.20");
 }
 
+// A deck host refused for its letter is not among the StemDeck hosts followed.
+TEST (CoreApi, TheViewLeavesARefusedDeckHostOut)
+{
+    CoreRig rig;
+    rig.stemdeckHello ("192.168.8.20");
+    rig.deckHello (3, { "192.168.8.20", 6000 });
+    rig.stemdeckHello ("192.168.8.30");
+    rig.deckHello (3, { "192.168.8.30", 6000 });
+    rig.core->publishView();
+    const auto hosts = rowsOf (property (property (parsedRig (rig), "stemdeck"), "hosts"));
+    ASSERT_EQ (hosts.size(), 1u);
+    EXPECT_EQ (hosts[0].toString(), "192.168.8.20");
+}
+
 TEST (CoreApi, APointerArrivesAsAListEvenWhenRefused)
 {
     // B1 records list(osc_arguments) for a pointer, and records it before the LIVE gate.

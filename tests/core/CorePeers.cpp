@@ -1510,3 +1510,26 @@ TEST (CorePeers, WhenTheLeadFallsSilentTheProdjAppIsToldTheNext)
     EXPECT_EQ (startingWith (rig.to ("prodj@192.168.8.60"), "/core/device/at"),
                (std::vector<std::string> { "/core/device/at s:stemdeck s:192.168.8.20" }));
 }
+
+TEST (CorePeers, ARefusedDeckHostIsNotFollowed)
+{
+    // A host refused for its letter holds none: Core lets it go and its device hello changes nothing.
+    CoreRig rig;
+    rig.stemdeckHello (deckHostC.host);
+    rig.deckHello (3, deckHostC);
+    rig.stemdeckHello (rivalC.host);
+    rig.deckHello (3, rivalC);
+    rig.clear();
+    rig.at (10.0);
+    rig.stemdeckHello (rivalC.host);
+    rig.deckHello (3, rivalC);
+    prodjJoinsAndSwitchesLiveOn (rig);
+    rig.osc (rivalC, "/stemdeck/ahead", { pyStr ("drop"), pyStr ("end"), pyInt (-1), pyFloat (0.9) });
+    for (const auto& target : rig.targetsOf ("stemdeck"))
+        EXPECT_NE (target, "192.168.8.30:7780");
+    EXPECT_TRUE (startingWith (rig.to ("motion"), "/stemdeck/ahead").empty());
+    EXPECT_TRUE (startingWith (rig.journal(), "stemdeck: also following").empty());
+    rig.at (75.0);
+    rig.stemdeckHello (deckHostC.host);
+    EXPECT_FALSE (has (rig.journal(), "stemdeck: 192.168.8.30 silent for a minute, its buses are empty"));
+}

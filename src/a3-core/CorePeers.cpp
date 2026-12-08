@@ -147,7 +147,11 @@ bool Core::claimDeck (int deck, const std::string& host, double now)
     if (verdict == DeckClaims::Verdict::claimed && before && before->host != host)
         say ("stemdeck: deck " + deckLetter (deck) + " taken over by " + host + " after "
              + std::to_string (static_cast<long> (now - before->lastHeard)) + " s of silence from " + before->host);
-    return verdict != DeckClaims::Verdict::refused;
+    if (verdict != DeckClaims::Verdict::refused)
+        return true;
+    if (deckClaims.onlyRefused (host, now))
+        letStemdeckHostGo (host);
+    return false;
 }
 
 // A per-deck word (tempo, a stem's buses) counts unless another host holds the deck. A host that never said
@@ -200,6 +204,8 @@ void Core::engineDeckStereo (const Endpoint& from, const OscMessage& message)
 // another), not one at a time. When a host is news, learn where it listens and ask it for everything.
 void Core::stemdeckSaidHello (const std::string& host, double now)
 {
+    if (deckClaims.onlyRefused (host, now))
+        return;   // a deck host refused for its letter changes nothing in Core
     const auto leadBefore = stemdeckHosts.lead();
     if (! stemdeckHosts.hello (host, now))
         return;
@@ -237,6 +243,14 @@ void Core::noticeStemdeckSilence (double now)
         }
     }
     speakStems (false);
+    tellProdjOfANewLead (leadBefore);
+}
+
+// A deck host refused for its letter is let go at once: its first device hello came before the deck's.
+void Core::letStemdeckHostGo (const std::string& host)
+{
+    const auto leadBefore = stemdeckHosts.lead();
+    stemdeckHosts.drop (host);
     tellProdjOfANewLead (leadBefore);
 }
 
