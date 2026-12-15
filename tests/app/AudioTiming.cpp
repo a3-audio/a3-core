@@ -3,6 +3,7 @@
 // The AUDIO page's block and periods on PipeWire: what the engine would run and write (never PipeWire itself).
 #include <gtest/gtest.h>
 #include "AudioTiming.h"
+#include "ConfigFile.h"
 #include "SystemDevice.h"
 
 namespace
@@ -33,16 +34,51 @@ TEST (AudioTiming, TheChoicesAndTheDefaults)
     EXPECT_EQ (a3app::pipewireBlocks(), (std::vector<int> { 32, 64, 128, 256, 512, 1024 }));
     EXPECT_EQ (a3app::pipewirePeriods(), (std::vector<int> { 2, 3 }));
     const a3app::AudioTiming timing;
-    EXPECT_EQ (timing.block, 64);
+    EXPECT_EQ (timing.block, 128);
     EXPECT_EQ (timing.periods, 3);
+    EXPECT_EQ (a3app::BackendSettings {}.blockSize, a3app::defaultBlock) << "a config that names no block runs the shipped one";
     a3app::BackendSettings backend;
     backend.blockSize = 64;
     backend.periods = 2;
     EXPECT_EQ (a3app::timingOf (backend), (a3app::AudioTiming { 64, 2 }));
 }
 
-// The block goes to PipeWire's settings metadata. At an engine start the shipped 64 releases the force, so PipeWire's own
-// configuration (quantum 64, min-quantum 64) runs exactly as shipped; a live change always forces its value. A forced quantum is not clamped by
+namespace
+{
+// `key = value` in a shipped PipeWire drop-in, comments left out; "" when the file does not set it.
+std::string shippedSetting (const char* relative, const std::string& key)
+{
+    const auto file = juce::File (A3_PACKAGE_SHARE).getChildFile ("config/pipewire").getChildFile (relative);
+    EXPECT_TRUE (file.existsAsFile()) << relative;
+    for (const auto& line : juce::StringArray::fromLines (file.loadFileAsString()))
+    {
+        const auto code = line.upToFirstOccurrenceOf ("#", false, false).trim();
+        if (code.upToFirstOccurrenceOf ("=", false, false).trim() == juce::String (key))
+            return code.fromFirstOccurrenceOf ("=", false, false).trim().toStdString();
+    }
+    return {};
+}
+}
+
+// The shipped drop-ins, the engine's default block and JACK's latency are one number (2026-12-15: the rig ran 128
+// through the Core settings while the files said 64; at 64 a3nuc1's Scarlett glitched). The engine releases the force
+// at start when the stored block is the default (TimingControl.cpp), so a default that differs from the files would
+// leave the graph at the files' block while the page shows another.
+TEST (AudioTiming, TheShippedQuantumIsTheDefaultBlock)
+{
+    const auto block = std::to_string (a3app::defaultBlock);
+    for (const auto* file : { "pipewire.conf.d/10-a3-rate.conf", "pipewire-aes67.conf.d/10-a3-rate.conf" })
+    {
+        EXPECT_EQ (shippedSetting (file, "default.clock.quantum"), block) << file;
+        EXPECT_EQ (shippedSetting (file, "default.clock.min-quantum"), block) << file;
+        EXPECT_EQ (shippedSetting (file, "default.clock.rate"), "44100") << file;
+    }
+    EXPECT_EQ (shippedSetting ("jack.conf.d/10-a3.conf", "node.latency"), block + "/44100");
+    EXPECT_EQ (a3app::defaultBlock, 128);
+}
+
+// The block goes to PipeWire's settings metadata. At an engine start the shipped 128 releases the force, so PipeWire's own
+// configuration (quantum 128, min-quantum 128) runs exactly as shipped; a live change always forces its value. A forced quantum is not clamped by
 // clock.min-quantum in PipeWire 1.6 (settings.check-quantum is off by default), so min-quantum is never touched.
 TEST (AudioTiming, TheBlockIsTheForcedQuantum)
 {

@@ -70,10 +70,10 @@ TEST (TimingControl, TheStartSetsTheStoredBlock)
 {
     Rig rig;
     auto control = rig.control();
-    control.start ({ 128, 3 });
+    control.start ({ 64, 3 });
     ASSERT_EQ (rig.runner.ran.size(), 1u);
-    EXPECT_EQ (rig.runner.ran[0], a3app::forceQuantumCommand (128));
-    EXPECT_EQ (control.report().applied, (AudioTiming { 128, 3 }));
+    EXPECT_EQ (rig.runner.ran[0], a3app::forceQuantumCommand (64));
+    EXPECT_EQ (control.report().applied, (AudioTiming { 64, 3 }));
     EXPECT_FALSE (control.report().previous.has_value());
     EXPECT_TRUE (rig.runner.started.empty()) << "the periods are never applied at a start: WirePlumber read the file at its own";
     EXPECT_FALSE (rig.dropIn().exists());
@@ -89,13 +89,13 @@ TEST (TimingControl, TheStartReleasesTheForceAtTheShippedBlock)
     EXPECT_EQ (control.report().applied, (AudioTiming { a3app::defaultBlock, 3 }));
 }
 
-// 2026-11-07: from a forced 128 the page applied the shipped 64, the engine only released the force, and the graph (held
-// by nodes with node.lock-quantum) stayed at 128 while the page said "set". A live change always forces its value.
+// 2026-11-07: from a forced 128 the page applied the then shipped 64, the engine only released the force, and the graph
+// (held by nodes with node.lock-quantum) stayed at 128 while the page said "set". A live change always forces its value.
 TEST (TimingControl, ApplyingTheShippedBlockLiveForcesItAndDoesNotRelease)
 {
     Rig rig;
     auto control = rig.control();
-    control.start ({ 128, 3 });
+    control.start ({ 64, 3 });
     rig.runner.ran.clear();
     EXPECT_TRUE (control.apply ({ a3app::defaultBlock, 3 }, rig.io).wasOk());
     EXPECT_EQ (rig.runner.ran, (std::vector<Command> { a3app::forceQuantumCommand (a3app::defaultBlock) }));
