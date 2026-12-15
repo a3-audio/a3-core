@@ -64,6 +64,7 @@ files() {
     install -D -m 644 "$src/data/engine.json" "$stage/usr/share/a3-engine/engine.json"
     install_spatial_data "$src" "$stage"
     install -D -m 644 "$src/$PAYLOAD/usr/share/a3/a3-osc.json" "$stage/usr/share/a3/a3-osc.json"
+    install -D -m 644 "$src/$PAYLOAD/usr/share/a3/a3-links.json" "$stage/usr/share/a3/a3-links.json"
     install -D -m 644 "$src/$RECIPE/a3-audio.conf" "$stage/etc/security/limits.d/a3-audio.conf"
     install_loader_config "$src" "$stage"
     install_copyright "$src" "$stage" "$PACKAGE"

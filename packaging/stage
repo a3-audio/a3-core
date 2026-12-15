@@ -11,7 +11,7 @@ set -euo pipefail
 
 PACKAGE=a3-core
 #: Kept in the deployment tree in git, shipped by a3-core-app (packaging/app/stage).
-PROGRAM_FILES_IN_PAYLOAD=(usr/share/a3/a3-osc.json)
+PROGRAM_FILES_IN_PAYLOAD=(usr/share/a3/a3-osc.json usr/share/a3/a3-links.json)
 
 usage() {
     echo "usage: $0 build <src> <build> <juce> <jobs> [--test] | files <src> <build> <stage>" >&2

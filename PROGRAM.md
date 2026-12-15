@@ -298,6 +298,17 @@ running), so the REC row stays free for an analog recorder; a loaded file whose 
 `beat-analyzer:*` loses that peer (the row is empty unless it names another). The engine reads the file from
 `~/.config/a3/engine/engine.json` first; the package never writes there.
 
+### One links file (2026-12-15)
+
+`usr/share/a3/a3-links.json` (shipped by `a3-core-app` beside the truth) declares every link the engine makes, by
+role: analog capture, the deck slots from AES67 or the local StemDeck, the zones and buses to device channels, the
+Core's AES67 senders (one rule over the truth's `aes67_streams`) and the analyzer. The user's `engine.json` then only
+has to choose: which device channel, which deck source (`choicesOf`, `app/LinksFile.h`). Each expanded link knows its
+rule. A parity test proves that the file plus the rig's `engine.json` of 2026-12-15 gives exactly its 176 links, and
+the file plus the shipped default gives the default's. The engine still links from the loaded `engine.json`
+(`linkMapFor`); the switch to the file waits for the I/O page to write choices only. The round-trip loops stay the
+loop's own (`addRoundTripLoopLinks`): they follow the loop setting, not a role.
+
 ### Who owns a link (2026-10-30)
 
 **Why**: on 2026-10-30 a WirePlumber restart (written by the AUDIO page's Periods) took the Scarlett away for
