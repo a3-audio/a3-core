@@ -647,16 +647,16 @@ linked there (see "Who owns a link"; tested as a restart window in `tests/app/Sy
 2 periods 348 samples, 3 periods 344 (PipeWire drives the Scarlett by timer).
 
 **Stored** in `engine.json`'s backend section: `blockSize` (32..2048; the page offers 32, 64, 128, 256, 512,
-1024) and `periods` (2 or 3, default 3). Default 64 since 2026-11-06 (128 before; the digital loop went from 343 samples, 7.8 ms, to 212 samples, 4.8 ms). A change on the page is written at once (only
+1024) and `periods` (2 or 3, default 3). Default 128 since 2026-12-15, as the three shipped drop-ins say (a3nuc1's Scarlett glitched at 64; 64 from 2026-11-06, when the digital loop went from 343 samples, 7.8 ms, to 212 samples, 4.8 ms; 128 before). A change on the page is written at once (only
 that key, like the converters' share), no Save.
 
 **Block**: `pw-metadata -n settings 0 clock.force-quantum N`, live; the engine follows through its buffer-size
-callback and measures the round trip again. At an engine **start** the shipped 64 writes 0 (no force), so PipeWire's own quantum from a3-core's
-`pipewire.conf.d` runs as shipped; a **live** change from the page always writes its value, the shipped 64 too:
+callback and measures the round trip again. At an engine **start** the shipped 128 writes 0 (no force), so PipeWire's own quantum from a3-core's
+`pipewire.conf.d` runs as shipped; a **live** change from the page always writes its value, the shipped 128 too:
 nodes with `node.lock-quantum` keep a running graph where it is when the force is merely released (2026-11-07). PipeWire 1.6 does not clamp a forced quantum to `clock.min-quantum`
-(`settings.check-quantum` is off by default; the graph takes min = max = force), so min-quantum 64 stays untouched
+(`settings.check-quantum` is off by default; the graph takes min = max = force), so min-quantum 128 stays untouched (a block of 64 still applies)
 and nothing needs restoring. The engine forces its stored block at every start: it remembers it, nothing else sets
-it. The engine requests no `node.latency` of its own (jack.conf's 64 applies to every JACK client); a forced
+it. The engine requests no `node.latency` of its own (jack.conf's 128/44100 applies to every JACK client); a forced
 quantum overrides every client's, so the REAPER/CLAP trap of 2026-10-25 (force above node.latency) is gone with
 REAPER, but another JACK client that cannot follow a buffer-size change would show it first.
 
