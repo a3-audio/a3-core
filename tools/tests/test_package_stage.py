@@ -117,16 +117,20 @@ class StageTest(unittest.TestCase):
                      "usr/lib/systemd/user/a3-engine.service",
                      "usr/lib/systemd/user/a3-core-window.service",
                      "usr/share/a3-engine/engine.json", "usr/share/a3/a3-osc.json",
-                     "usr/lib/a3-core/a3-wait-for-the-screen"):
+                     "usr/share/a3/a3-links.json", "usr/lib/a3-core/a3-wait-for-the-screen"):
             self.assertTrue((stage / path).is_file(), path)
         deployment = staged_files(self, STAGE)
         self.assertTrue((deployment / "home/aaa/.local/bin/a3-wait-for-the-screen").is_file())
+        # The program reads them, so the program's package owns them; two packages owning one path refuse.
+        for path in ("usr/share/a3/a3-osc.json", "usr/share/a3/a3-links.json"):
+            self.assertFalse((deployment / path).exists(), path)
         # DEBIAN/ is installer/package.py's, from <recipe>/DEBIAN; a recipe lays out the payload only.
         self.assertFalse((stage / "DEBIAN").exists())
         self.assertFalse((deployment / "DEBIAN").exists())
 
     def test_the_payload_is_staged_as_it_is_in_git(self):
         staged = {"usr/share/a3/a3-osc.json": (self.stage_files(), "usr/share/a3/a3-osc.json"),
+                  "usr/share/a3/a3-links.json": (self.stage_files(), "usr/share/a3/a3-links.json"),
                   "home/aaa/.local/bin/a3-wait-for-the-screen":
                       (staged_files(self, STAGE), "home/aaa/.local/bin/a3-wait-for-the-screen")}
         for relative, (stage, target) in staged.items():

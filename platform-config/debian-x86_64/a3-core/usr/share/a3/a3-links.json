@@ -1,0 +1,25 @@
+{
+ "about": "Every link the Core's engine makes, by role (a3-core app/LinksFile.h). The user's engine.json chooses the device channels and each deck's source; this file says what is wired to what.",
+ "links": [
+  { "from": "device:capture[analog]", "to": "a3-engine:analog_{n}" },
+
+  { "from": "AES67 deck {X} MAIN:receive_MAIN{n}", "to": "a3-engine:deck{X}_{n}", "for": "deck source=aes67" },
+  { "from": "AES67 deck {X} AUX:receive_AUX{n}", "to": "a3-engine:deck{X}_aux_{n}", "for": "deck source=aes67" },
+  { "from": "AES67 deck {X} CUE:receive_CUE{n}", "to": "a3-engine:deck{X}_cue_{n}", "for": "deck source=aes67" },
+  { "from": "AES67 deck {X} STEREO:receive_MASTER_{LR}", "to": "a3-engine:deck{X}_stereo_{LR}", "for": "deck source=aes67" },
+
+  { "from": "StemDeck-{X}:bformat_{n}", "to": "a3-engine:deck{X}_{n}", "for": "deck source=stemdeck" },
+  { "from": "StemDeck-{X}:aux_{n}", "to": "a3-engine:deck{X}_aux_{n}", "for": "deck source=stemdeck" },
+  { "from": "StemDeck-{X}:cue_{n}", "to": "a3-engine:deck{X}_cue_{n}", "for": "deck source=stemdeck" },
+  { "from": "StemDeck-{X}:master_{LR}", "to": "a3-engine:deck{X}_stereo_{LR}", "for": "deck source=stemdeck" },
+
+  { "from": "a3-engine:main_{ch}", "to": "device:playback[main]" },
+  { "from": "a3-engine:booth_{ch}", "to": "device:playback[booth]" },
+  { "from": "a3-engine:phones_{LR}", "to": "device:playback[phones]" },
+  { "from": "a3-engine:rec_{LR}", "to": "device:playback[rec]" },
+
+  { "from": "a3-engine:{port}", "to": "{session}:send_{channel}", "for": "aes67_streams sender=core" },
+
+  { "from": "a3-engine:rec_L", "to": "beat-analyzer:bpm_1" }
+ ]
+}
