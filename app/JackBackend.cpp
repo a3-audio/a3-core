@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raphael Eismann
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "JackBackend.h"
+#include "Roles.h"
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -80,6 +81,8 @@ juce::Result JackBackend::open (EngineHost& engineHost, const AppConfig& config)
     jack_set_buffer_size_callback (client, bufferSizeCallback, this);
     jack_set_sample_rate_callback (client, sampleRateCallback, this);
     jack_set_port_registration_callback (client, registrationCallback, this);
+    jack_set_client_registration_callback (client, clientRegistrationCallback, this);
+    jack_set_port_connect_callback (client, connectCallback, this);
     jack_set_xrun_callback (client, xrunCallback, this);
     jack_on_shutdown (client, shutdownCallback, this);
     if (jack_activate (client) != 0)
@@ -87,8 +90,7 @@ juce::Result JackBackend::open (EngineHost& engineHost, const AppConfig& config)
         close();
         return juce::Result::fail ("cannot activate the JACK client");
     }
-    if (connecting)
-        applyLinks();
+    applyLinksIfDue (GraphChange::ports, monotonicSeconds());
     return juce::Result::ok();
 }
 
@@ -102,7 +104,7 @@ void JackBackend::close()
         jack_deactivate (client);
     }
     linker.reset();
-    absentDevicePeers.clear();
+    linkPass.reset();
     linksPlanned = false;
     jack_client_close (client);
     client = nullptr;
@@ -144,10 +146,10 @@ BackendStatus JackBackend::status() const
     if (linker != nullptr)
         for (const auto& peer : linker->missingPeers())
             s.missingPeers.push_back (juce::String (peer));
-    for (const auto& peer : absentDevicePeers)
+    for (const auto& peer : linkPass.absentPeers())
         s.missingPeers.push_back (juce::String (peer));
-    s.deviceName = deviceNameOf (deviceWatch.nodes());
-    s.devicePresent = deviceWatch.presence().playback && deviceWatch.presence().capture;
+    s.deviceName = deviceNameOf (linkPass.nodes());
+    s.devicePresent = linkPass.presence().playback && linkPass.presence().capture;
     if (client == nullptr || serverGone.load())
         return s;
 
@@ -186,15 +188,16 @@ void JackBackend::service (double nowSeconds)
     rebuildOnNewQuantumOrRate();
     roundTrip->service (nowSeconds, juce::Time::currentTimeMillis(), sampleRate);
     const bool portsCameOrWent = portsChanged.exchange (false);
-    if (! linkPlanDue (connecting, portsCameOrWent, nowSeconds, lastConnectSeconds))
-        return;
-    lastConnectSeconds = nowSeconds;
-    applyLinks();
+    const bool linksMadeOrRemoved = linksChanged.exchange (false);
+    applyLinksIfDue (portsCameOrWent ? GraphChange::ports : linksMadeOrRemoved ? GraphChange::links : GraphChange::none, nowSeconds);
 }
 
-void JackBackend::applyLinks()
+void JackBackend::applyLinksIfDue (GraphChange change, double nowSeconds)
 {
-    linker->apply (withoutAbsentDevice (map, deviceWatch.read(), absentDevicePeers));
+    const auto planned = linkPass.due (map, connecting, change, nowSeconds);
+    if (! planned)
+        return;
+    linker->apply (*planned);
     linksPlanned = true;
 }
 
@@ -276,6 +279,17 @@ int JackBackend::sampleRateCallback (jack_nframes_t rate, void* self)
 void JackBackend::registrationCallback (jack_port_id_t, int, void* self)
 {
     static_cast<JackBackend*> (self)->portsChanged.store (true);
+}
+
+void JackBackend::clientRegistrationCallback (const char*, int, void* self)
+{
+    static_cast<JackBackend*> (self)->portsChanged.store (true);
+}
+
+// The engine's own links come back here too: the pass after them finds nothing to do and makes no link, so it ends.
+void JackBackend::connectCallback (jack_port_id_t, jack_port_id_t, int, void* self)
+{
+    static_cast<JackBackend*> (self)->linksChanged.store (true);
 }
 
 int JackBackend::xrunCallback (void* self)

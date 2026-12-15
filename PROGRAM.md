@@ -307,16 +307,21 @@ sender, and when the Scarlett came back nothing removed those links.
 
 **The rule** (`src/a3-links/LinkPlan.h`, in a3-library): the engine owns every link that has one of its own ports at one end,
 except a link whose other end belongs to a client that links itself to the engine: `StemDeck-<X>` (it links its
-recorder from `a3-engine:rec_L/R`) and `beat-analyzer`. Once a second (and at once when a port comes or goes) it
-makes what the plan wants and removes every owned link the plan does not name, whoever made it; links between two
-ports that are not its own (direct links) are removed only when it made them. So a link made by hand onto an engine
-port (qjackctl, `pw-link`) is gone within a second unless it goes to StemDeck or the analyzer. The plan is the I/O
-map plus the built-in links (the AES67 senders of the truth's streams, the analyzer, the loops).
+recorder from `a3-engine:rec_L/R`) and `beat-analyzer`. On every change in the graph (a port or a client comes or
+goes, a link is made or removed) it makes what the plan wants and removes every owned link the plan does not name,
+whoever made it; links between two ports that are not its own (direct links) are removed only when it made them. So a
+link made by hand onto an engine port (qjackctl, `pw-link`) is gone at once unless it goes to StemDeck or the analyzer.
+The plan is the I/O map plus the built-in links (the AES67 senders of the truth's streams, the analyzer, the loops).
+
+**When it runs** (`app/LinkPass.h`, since 2026-12-15): on a change, not once a second. The one-second pass started a
+`pw-metadata` each time, one short-lived PipeWire client a second on the rig. A port or client event reads the device
+(below) and links; a link event links with the device as last read; a safety pass every 30 s reads the device and
+links, for a callback the engine missed and for a default sink or source that changes with no node coming or going.
 
 **The device** (`app/SystemDevice.h`): `system:playback_N` / `system:capture_N` are linked only while the default
 sink / source is the configured device (`pw-metadata -n default 0`: `default.audio.*` equals
-`default.configured.audio.*`; with nothing configured, an ALSA node `alsa_…`), each side on its own, read once per
-link pass. While it is not, the plan names nothing on that side, so nothing lands on whatever `system` is then, and
+`default.configured.audio.*`; with nothing configured, an ALSA node `alsa_…`), each side on its own, read on a port
+or client event and by the safety pass. While it is not, the plan names nothing on that side, so nothing lands on whatever `system` is then, and
 the links made to it are removed; STATUS lists those peers as missing. Without PipeWire (pw-metadata never answered)
 `system` is the JACK server's own device; after a first answer a failed read keeps the last one.
 

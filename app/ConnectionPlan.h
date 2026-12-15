@@ -36,10 +36,4 @@ bool hasAnalogTestPair (const IoMap&);   // an analog loop with both sides chose
 // What the engine links and counts: the loaded io map plus the built-in links above. `streams`: the Core's
 // resolved transmit streams (empty: no sender link).
 IoMap linkMapFor (const AppConfig&, const std::vector<a3core::StreamSpec>& streams = {});
-
-// Whether JackBackend::service applies the map now: at once when a port registered or went
-// (a deck host booting after the Core, a3-aes67 restarting), and once a second in case a
-// registration callback was missed. Never with --no-connect.
-constexpr double linkEverySeconds = 1.0;
-bool linkPlanDue (bool connecting, bool portsChanged, double nowSeconds, double lastLinkSeconds);
 }

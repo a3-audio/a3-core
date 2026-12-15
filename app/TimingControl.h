@@ -14,8 +14,8 @@ namespace a3app
 class TimingControl
 {
 public:
-    // After WirePlumber is back: the device's ports return and the engine links them (once a second), then the
-    // round trip is measured again (the periods are in it).
+    // After WirePlumber is back: the device's ports return and the engine links them (their registration starts a
+    // link pass), then the round trip is measured again (the periods are in it).
     static constexpr double measureAfterSeconds = 3.0;
 
     struct Hooks

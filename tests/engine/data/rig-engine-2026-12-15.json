@@ -1,0 +1,513 @@
+{
+ "engine": {
+  "channels": 4,
+  "analogInputs": 12,
+  "analogPairs": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "trimsDb": {
+   "main": -30.88,
+   "booth": -30.88,
+   "phones": 0.0,
+   "rec": 0.0
+  },
+  "filterKind": "svf",
+  "delayModulation": []
+ },
+ "backend": {
+  "type": "jack"
+ },
+ "io": {
+  "jack": {
+   "analog_1": [
+    "system:capture_1"
+   ],
+   "analog_2": [
+    "system:capture_2"
+   ],
+   "analog_3": [
+    "system:capture_3"
+   ],
+   "analog_4": [
+    "system:capture_4"
+   ],
+   "analog_5": [
+    "system:capture_5"
+   ],
+   "analog_6": [
+    "system:capture_6"
+   ],
+   "analog_7": [
+    "system:capture_7"
+   ],
+   "analog_8": [
+    "system:capture_8"
+   ],
+   "main_sub": [
+    "system:playback_1"
+   ],
+   "main_top_1": [
+    "system:playback_2"
+   ],
+   "main_top_2": [
+    "system:playback_3"
+   ],
+   "main_top_3": [
+    "system:playback_4"
+   ],
+   "main_top_4": [
+    "system:playback_5"
+   ],
+   "phones_L": [
+    "system:playback_9"
+   ],
+   "phones_R": [
+    "system:playback_10"
+   ],
+   "rec_L": [
+    "system:playback_11"
+   ],
+   "rec_R": [
+    "system:playback_12"
+   ],
+   "deckA_1": [
+    "AES67 deck A MAIN:receive_MAIN1"
+   ],
+   "deckA_2": [
+    "AES67 deck A MAIN:receive_MAIN2"
+   ],
+   "deckA_3": [
+    "AES67 deck A MAIN:receive_MAIN3"
+   ],
+   "deckA_4": [
+    "AES67 deck A MAIN:receive_MAIN4"
+   ],
+   "deckA_5": [
+    "AES67 deck A MAIN:receive_MAIN5"
+   ],
+   "deckA_6": [
+    "AES67 deck A MAIN:receive_MAIN6"
+   ],
+   "deckA_7": [
+    "AES67 deck A MAIN:receive_MAIN7"
+   ],
+   "deckA_8": [
+    "AES67 deck A MAIN:receive_MAIN8"
+   ],
+   "deckA_9": [
+    "AES67 deck A MAIN:receive_MAIN9"
+   ],
+   "deckA_10": [
+    "AES67 deck A MAIN:receive_MAIN10"
+   ],
+   "deckA_11": [
+    "AES67 deck A MAIN:receive_MAIN11"
+   ],
+   "deckA_12": [
+    "AES67 deck A MAIN:receive_MAIN12"
+   ],
+   "deckA_13": [
+    "AES67 deck A MAIN:receive_MAIN13"
+   ],
+   "deckA_14": [
+    "AES67 deck A MAIN:receive_MAIN14"
+   ],
+   "deckA_15": [
+    "AES67 deck A MAIN:receive_MAIN15"
+   ],
+   "deckA_16": [
+    "AES67 deck A MAIN:receive_MAIN16"
+   ],
+   "deckA_aux_1": [
+    "AES67 deck A AUX:receive_AUX1"
+   ],
+   "deckA_aux_2": [
+    "AES67 deck A AUX:receive_AUX2"
+   ],
+   "deckA_aux_3": [
+    "AES67 deck A AUX:receive_AUX3"
+   ],
+   "deckA_aux_4": [
+    "AES67 deck A AUX:receive_AUX4"
+   ],
+   "deckA_aux_5": [
+    "AES67 deck A AUX:receive_AUX5"
+   ],
+   "deckA_aux_6": [
+    "AES67 deck A AUX:receive_AUX6"
+   ],
+   "deckA_aux_7": [
+    "AES67 deck A AUX:receive_AUX7"
+   ],
+   "deckA_aux_8": [
+    "AES67 deck A AUX:receive_AUX8"
+   ],
+   "deckA_aux_9": [
+    "AES67 deck A AUX:receive_AUX9"
+   ],
+   "deckA_cue_1": [
+    "AES67 deck A CUE:receive_CUE1"
+   ],
+   "deckA_cue_2": [
+    "AES67 deck A CUE:receive_CUE2"
+   ],
+   "deckA_cue_3": [
+    "AES67 deck A CUE:receive_CUE3"
+   ],
+   "deckA_cue_4": [
+    "AES67 deck A CUE:receive_CUE4"
+   ],
+   "deckA_cue_5": [
+    "AES67 deck A CUE:receive_CUE5"
+   ],
+   "deckA_cue_6": [
+    "AES67 deck A CUE:receive_CUE6"
+   ],
+   "deckA_cue_7": [
+    "AES67 deck A CUE:receive_CUE7"
+   ],
+   "deckA_cue_8": [
+    "AES67 deck A CUE:receive_CUE8"
+   ],
+   "deckA_cue_9": [
+    "AES67 deck A CUE:receive_CUE9"
+   ],
+   "deckA_stereo_L": [
+    "AES67 deck A STEREO:receive_MASTER_L"
+   ],
+   "deckA_stereo_R": [
+    "AES67 deck A STEREO:receive_MASTER_R"
+   ],
+   "deckB_1": [
+    "AES67 deck B MAIN:receive_MAIN1"
+   ],
+   "deckB_2": [
+    "AES67 deck B MAIN:receive_MAIN2"
+   ],
+   "deckB_3": [
+    "AES67 deck B MAIN:receive_MAIN3"
+   ],
+   "deckB_4": [
+    "AES67 deck B MAIN:receive_MAIN4"
+   ],
+   "deckB_5": [
+    "AES67 deck B MAIN:receive_MAIN5"
+   ],
+   "deckB_6": [
+    "AES67 deck B MAIN:receive_MAIN6"
+   ],
+   "deckB_7": [
+    "AES67 deck B MAIN:receive_MAIN7"
+   ],
+   "deckB_8": [
+    "AES67 deck B MAIN:receive_MAIN8"
+   ],
+   "deckB_9": [
+    "AES67 deck B MAIN:receive_MAIN9"
+   ],
+   "deckB_10": [
+    "AES67 deck B MAIN:receive_MAIN10"
+   ],
+   "deckB_11": [
+    "AES67 deck B MAIN:receive_MAIN11"
+   ],
+   "deckB_12": [
+    "AES67 deck B MAIN:receive_MAIN12"
+   ],
+   "deckB_13": [
+    "AES67 deck B MAIN:receive_MAIN13"
+   ],
+   "deckB_14": [
+    "AES67 deck B MAIN:receive_MAIN14"
+   ],
+   "deckB_15": [
+    "AES67 deck B MAIN:receive_MAIN15"
+   ],
+   "deckB_16": [
+    "AES67 deck B MAIN:receive_MAIN16"
+   ],
+   "deckB_aux_1": [
+    "AES67 deck B AUX:receive_AUX1"
+   ],
+   "deckB_aux_2": [
+    "AES67 deck B AUX:receive_AUX2"
+   ],
+   "deckB_aux_3": [
+    "AES67 deck B AUX:receive_AUX3"
+   ],
+   "deckB_aux_4": [
+    "AES67 deck B AUX:receive_AUX4"
+   ],
+   "deckB_aux_5": [
+    "AES67 deck B AUX:receive_AUX5"
+   ],
+   "deckB_aux_6": [
+    "AES67 deck B AUX:receive_AUX6"
+   ],
+   "deckB_aux_7": [
+    "AES67 deck B AUX:receive_AUX7"
+   ],
+   "deckB_aux_8": [
+    "AES67 deck B AUX:receive_AUX8"
+   ],
+   "deckB_aux_9": [
+    "AES67 deck B AUX:receive_AUX9"
+   ],
+   "deckB_cue_1": [
+    "AES67 deck B CUE:receive_CUE1"
+   ],
+   "deckB_cue_2": [
+    "AES67 deck B CUE:receive_CUE2"
+   ],
+   "deckB_cue_3": [
+    "AES67 deck B CUE:receive_CUE3"
+   ],
+   "deckB_cue_4": [
+    "AES67 deck B CUE:receive_CUE4"
+   ],
+   "deckB_cue_5": [
+    "AES67 deck B CUE:receive_CUE5"
+   ],
+   "deckB_cue_6": [
+    "AES67 deck B CUE:receive_CUE6"
+   ],
+   "deckB_cue_7": [
+    "AES67 deck B CUE:receive_CUE7"
+   ],
+   "deckB_cue_8": [
+    "AES67 deck B CUE:receive_CUE8"
+   ],
+   "deckB_cue_9": [
+    "AES67 deck B CUE:receive_CUE9"
+   ],
+   "deckB_stereo_L": [
+    "AES67 deck B STEREO:receive_MASTER_L"
+   ],
+   "deckB_stereo_R": [
+    "AES67 deck B STEREO:receive_MASTER_R"
+   ],
+   "deckC_1": [
+    "AES67 deck C MAIN:receive_MAIN1"
+   ],
+   "deckC_2": [
+    "AES67 deck C MAIN:receive_MAIN2"
+   ],
+   "deckC_3": [
+    "AES67 deck C MAIN:receive_MAIN3"
+   ],
+   "deckC_4": [
+    "AES67 deck C MAIN:receive_MAIN4"
+   ],
+   "deckC_5": [
+    "AES67 deck C MAIN:receive_MAIN5"
+   ],
+   "deckC_6": [
+    "AES67 deck C MAIN:receive_MAIN6"
+   ],
+   "deckC_7": [
+    "AES67 deck C MAIN:receive_MAIN7"
+   ],
+   "deckC_8": [
+    "AES67 deck C MAIN:receive_MAIN8"
+   ],
+   "deckC_9": [
+    "AES67 deck C MAIN:receive_MAIN9"
+   ],
+   "deckC_10": [
+    "AES67 deck C MAIN:receive_MAIN10"
+   ],
+   "deckC_11": [
+    "AES67 deck C MAIN:receive_MAIN11"
+   ],
+   "deckC_12": [
+    "AES67 deck C MAIN:receive_MAIN12"
+   ],
+   "deckC_13": [
+    "AES67 deck C MAIN:receive_MAIN13"
+   ],
+   "deckC_14": [
+    "AES67 deck C MAIN:receive_MAIN14"
+   ],
+   "deckC_15": [
+    "AES67 deck C MAIN:receive_MAIN15"
+   ],
+   "deckC_16": [
+    "AES67 deck C MAIN:receive_MAIN16"
+   ],
+   "deckC_aux_1": [
+    "AES67 deck C AUX:receive_AUX1"
+   ],
+   "deckC_aux_2": [
+    "AES67 deck C AUX:receive_AUX2"
+   ],
+   "deckC_aux_3": [
+    "AES67 deck C AUX:receive_AUX3"
+   ],
+   "deckC_aux_4": [
+    "AES67 deck C AUX:receive_AUX4"
+   ],
+   "deckC_aux_5": [
+    "AES67 deck C AUX:receive_AUX5"
+   ],
+   "deckC_aux_6": [
+    "AES67 deck C AUX:receive_AUX6"
+   ],
+   "deckC_aux_7": [
+    "AES67 deck C AUX:receive_AUX7"
+   ],
+   "deckC_aux_8": [
+    "AES67 deck C AUX:receive_AUX8"
+   ],
+   "deckC_aux_9": [
+    "AES67 deck C AUX:receive_AUX9"
+   ],
+   "deckC_cue_1": [
+    "AES67 deck C CUE:receive_CUE1"
+   ],
+   "deckC_cue_2": [
+    "AES67 deck C CUE:receive_CUE2"
+   ],
+   "deckC_cue_3": [
+    "AES67 deck C CUE:receive_CUE3"
+   ],
+   "deckC_cue_4": [
+    "AES67 deck C CUE:receive_CUE4"
+   ],
+   "deckC_cue_5": [
+    "AES67 deck C CUE:receive_CUE5"
+   ],
+   "deckC_cue_6": [
+    "AES67 deck C CUE:receive_CUE6"
+   ],
+   "deckC_cue_7": [
+    "AES67 deck C CUE:receive_CUE7"
+   ],
+   "deckC_cue_8": [
+    "AES67 deck C CUE:receive_CUE8"
+   ],
+   "deckC_cue_9": [
+    "AES67 deck C CUE:receive_CUE9"
+   ],
+   "deckC_stereo_L": [
+    "AES67 deck C STEREO:receive_MASTER_L"
+   ],
+   "deckC_stereo_R": [
+    "AES67 deck C STEREO:receive_MASTER_R"
+   ],
+   "deckD_1": [
+    "AES67 deck D MAIN:receive_MAIN1"
+   ],
+   "deckD_2": [
+    "AES67 deck D MAIN:receive_MAIN2"
+   ],
+   "deckD_3": [
+    "AES67 deck D MAIN:receive_MAIN3"
+   ],
+   "deckD_4": [
+    "AES67 deck D MAIN:receive_MAIN4"
+   ],
+   "deckD_5": [
+    "AES67 deck D MAIN:receive_MAIN5"
+   ],
+   "deckD_6": [
+    "AES67 deck D MAIN:receive_MAIN6"
+   ],
+   "deckD_7": [
+    "AES67 deck D MAIN:receive_MAIN7"
+   ],
+   "deckD_8": [
+    "AES67 deck D MAIN:receive_MAIN8"
+   ],
+   "deckD_9": [
+    "AES67 deck D MAIN:receive_MAIN9"
+   ],
+   "deckD_10": [
+    "AES67 deck D MAIN:receive_MAIN10"
+   ],
+   "deckD_11": [
+    "AES67 deck D MAIN:receive_MAIN11"
+   ],
+   "deckD_12": [
+    "AES67 deck D MAIN:receive_MAIN12"
+   ],
+   "deckD_13": [
+    "AES67 deck D MAIN:receive_MAIN13"
+   ],
+   "deckD_14": [
+    "AES67 deck D MAIN:receive_MAIN14"
+   ],
+   "deckD_15": [
+    "AES67 deck D MAIN:receive_MAIN15"
+   ],
+   "deckD_16": [
+    "AES67 deck D MAIN:receive_MAIN16"
+   ],
+   "deckD_aux_1": [
+    "AES67 deck D AUX:receive_AUX1"
+   ],
+   "deckD_aux_2": [
+    "AES67 deck D AUX:receive_AUX2"
+   ],
+   "deckD_aux_3": [
+    "AES67 deck D AUX:receive_AUX3"
+   ],
+   "deckD_aux_4": [
+    "AES67 deck D AUX:receive_AUX4"
+   ],
+   "deckD_aux_5": [
+    "AES67 deck D AUX:receive_AUX5"
+   ],
+   "deckD_aux_6": [
+    "AES67 deck D AUX:receive_AUX6"
+   ],
+   "deckD_aux_7": [
+    "AES67 deck D AUX:receive_AUX7"
+   ],
+   "deckD_aux_8": [
+    "AES67 deck D AUX:receive_AUX8"
+   ],
+   "deckD_aux_9": [
+    "AES67 deck D AUX:receive_AUX9"
+   ],
+   "deckD_cue_1": [
+    "AES67 deck D CUE:receive_CUE1"
+   ],
+   "deckD_cue_2": [
+    "AES67 deck D CUE:receive_CUE2"
+   ],
+   "deckD_cue_3": [
+    "AES67 deck D CUE:receive_CUE3"
+   ],
+   "deckD_cue_4": [
+    "AES67 deck D CUE:receive_CUE4"
+   ],
+   "deckD_cue_5": [
+    "AES67 deck D CUE:receive_CUE5"
+   ],
+   "deckD_cue_6": [
+    "AES67 deck D CUE:receive_CUE6"
+   ],
+   "deckD_cue_7": [
+    "AES67 deck D CUE:receive_CUE7"
+   ],
+   "deckD_cue_8": [
+    "AES67 deck D CUE:receive_CUE8"
+   ],
+   "deckD_cue_9": [
+    "AES67 deck D CUE:receive_CUE9"
+   ],
+   "deckD_stereo_L": [
+    "AES67 deck D STEREO:receive_MASTER_L"
+   ],
+   "deckD_stereo_R": [
+    "AES67 deck D STEREO:receive_MASTER_R"
+   ]
+  },
+  "directLinks": [],
+  "roundTripLoop": null
+ },
+ "spatial": "spatial"
+}

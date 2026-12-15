@@ -41,7 +41,7 @@ DevicePresence devicePresenceOf (const DefaultNodes&);
 // is (direct links with such an end too). `dropped` gets those peers, each once, in the map's order.
 IoMap withoutAbsentDevice (const IoMap&, DevicePresence, std::vector<std::string>& dropped);
 
-// Reads the presence once per link pass. Until pw-metadata has answered once, both sides count as present: without
+// Reads the presence when a link pass asks (LinkPass.h). Until pw-metadata has answered once, both sides count as present: without
 // PipeWire, system is the JACK server's own device (jackd). After that, a failed read keeps the last answer.
 class SystemDeviceWatch
 {

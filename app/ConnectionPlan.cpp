@@ -59,11 +59,4 @@ IoMap linkMapFor (const AppConfig& config, const std::vector<a3core::StreamSpec>
     addRoundTripLoopLinks (map);
     return map;
 }
-
-bool linkPlanDue (bool connecting, bool portsChanged, double nowSeconds, double lastLinkSeconds)
-{
-    if (! connecting)
-        return false;
-    return portsChanged || nowSeconds - lastLinkSeconds >= linkEverySeconds;
-}
 }

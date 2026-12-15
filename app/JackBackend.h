@@ -5,7 +5,7 @@
 #include "ConnectionPlan.h"
 #include "IoMap.h"
 #include "EnginePorts.h"
-#include "SystemDevice.h"
+#include "LinkPass.h"
 #include "a3-links/JackLinker.h"
 #include <atomic>
 #include <memory>
@@ -31,8 +31,7 @@ public:
     void close() override;
     BackendStatus status() const override;
     std::vector<std::pair<std::string, std::string>> liveLinks() const override;
-    // A new quantum rebuilds the host (no re-fade); a port registration, and every second,
-    // applies the connection plan.
+    // A new quantum rebuilds the host (no re-fade); a change in the graph applies the connection plan (LinkPass.h).
     void service (double nowSeconds) override;
     void measureRoundTrip() override;
     void measureAnalogChain() override;
@@ -45,6 +44,8 @@ private:
     static int bufferSizeCallback (jack_nframes_t, void*);
     static int sampleRateCallback (jack_nframes_t, void*);
     static void registrationCallback (jack_port_id_t, int, void*);
+    static void clientRegistrationCallback (const char*, int, void*);
+    static void connectCallback (jack_port_id_t, jack_port_id_t, int, void*);
     static int xrunCallback (void*);
     static void shutdownCallback (void*);
 
@@ -52,7 +53,7 @@ private:
     bool registerPorts (const PortNames&);
     bool registerLoopPorts (jack_port_t*& in, jack_port_t*& out, const std::string& inName, const std::string& outName);
     void rebuildOnNewQuantumOrRate();
-    void applyLinks();   // the map, minus the device while "system" is not the configured one (SystemDevice.h)
+    void applyLinksIfDue (GraphChange, double nowSeconds);   // the map, minus the device while "system" is not the configured one
 
     const bool connecting;
     const std::vector<a3core::StreamSpec> streams;   // the Core's senders the outputs are linked to
@@ -73,7 +74,8 @@ private:
 
     std::atomic<int> pendingBlockSize { 0 };        // 0: no change waiting
     std::atomic<int> pendingSampleRate { 0 };
-    std::atomic<bool> portsChanged { false };
+    std::atomic<bool> portsChanged { false };       // a port or a client came or went
+    std::atomic<bool> linksChanged { false };       // a link was made or removed
     std::atomic<int> xruns { 0 };
     std::atomic<bool> serverGone { false };
     std::atomic<float> engineBlockMs { 0 };         // the engine's own time for the last block
@@ -81,9 +83,7 @@ private:
 
     std::unique_ptr<a3::links::JackLinker> linker;   // exists while the client is open
     bool linksPlanned = false;
-    SpawnRunner runner;                              // pw-metadata, once a link pass
-    SystemDeviceWatch deviceWatch { runner };
-    std::vector<std::string> absentDevicePeers;      // system:* peers left out because the device is not there
-    double lastConnectSeconds = -1.0e9;
+    SpawnRunner runner;                              // pw-metadata, on a pass that reads the device
+    LinkPass linkPass { runner };
 };
 }
