@@ -147,6 +147,22 @@ class AsFreshAsPossible(unittest.TestCase):
             self.assertEqual(value, args[args.index(flag) + 1], flag)
 
 
+class TheQueueOptionSitsWhereFfmpegTakesIt(unittest.TestCase):
+    """ffmpeg 9.1 knows -thread_queue_size only as an output option (the muxer's queue): in front of an input it
+    stops with "cannot be applied to input url", and the unit restarts forever (3,000+ times on a3nuc1)."""
+
+    def test_no_input_carries_it(self):
+        for audio in ("0", "1"):
+            args = print_command(A3_SCREENCAST_AUDIO=audio)
+            last_input = max(i for i, a in enumerate(args) if a == "-i")
+            before = args[:last_input + 2]
+            self.assertNotIn("-thread_queue_size", before, "audio=" + audio)
+
+    def test_the_output_keeps_a_short_queue(self):
+        args = print_command(A3_SCREENCAST_AUDIO="1")
+        self.assertEqual(["4"], option(args, "-thread_queue_size"))
+
+
 class TheDependencies(unittest.TestCase):
     def test_ffmpeg_is_installed(self):
         depends = re.search(r"^Depends:(.*)$", CONTROL.read_text(), re.M).group(1)

@@ -104,7 +104,7 @@ SIZE="${A3_SCREENCAST_SIZE:-$(xdpyinfo | awk '/dimensions:/ { print $2 }')}"
 SOUND_IN=()
 SOUND_OUT=(-an)
 if [ "$AUDIO" = 1 ]; then
-    SOUND_IN=(-thread_queue_size 8 -use_wallclock_as_timestamps 1 -f jack -channels 2 -i "$JACK_CLIENT")
+    SOUND_IN=(-use_wallclock_as_timestamps 1 -f jack -channels 2 -i "$JACK_CLIENT")
     SOUND_OUT=(-c:a aac -b:a 128k -af aresample=async=1000)
 fi
 PICTURE_DELAY=()
@@ -113,12 +113,14 @@ if [ "$DELAY_MS" -gt 0 ]; then
 fi
 
 ENCODE=(ffmpeg -hide_banner -loglevel warning -nostdin
-    -fflags nobuffer -thread_queue_size 4 -use_wallclock_as_timestamps 1
+    -fflags nobuffer -use_wallclock_as_timestamps 1
     -f x11grab -framerate "$FPS" -video_size "$SIZE" -draw_mouse 0 -i "$DISPLAY"
     "${SOUND_IN[@]}"
     "${SOUND_OUT[@]}" -fps_mode vfr "${PICTURE_DELAY[@]}"
     -c:v libx264 -preset veryfast -tune zerolatency -crf "$CRF" -pix_fmt yuv420p -g $(( FPS * 2 ))
-    -muxdelay 0 -muxpreload 0 -flush_packets 1
+    # ffmpeg 9.1 takes this only as an output option (the muxer's queue); in front of an input it stops with
+    # "cannot be applied to input url" and the unit restarts every 2 s.
+    -thread_queue_size 4 -muxdelay 0 -muxpreload 0 -flush_packets 1
     -f mpegts)
 
 case "${1:-}" in
