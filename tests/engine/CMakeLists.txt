@@ -25,7 +25,7 @@ target_compile_options(a3-engine-reference PRIVATE -w)   # upstream code, unchan
 set(A3_LIBRARY_TESTS ${CMAKE_SOURCE_DIR}/third_party/a3-library/tests)
 add_executable(a3-engine-tests ReferenceSmoke.cpp
     ${A3_LIBRARY_TESTS}/SmoothEQ3.cpp ${A3_LIBRARY_TESTS}/Isolator3.cpp ${A3_LIBRARY_TESTS}/Meters.cpp
-    ${A3_LIBRARY_TESTS}/DjFilter.cpp ${A3_LIBRARY_TESTS}/ChannelStrip.cpp ${A3_LIBRARY_TESTS}/DeckStrip.cpp
+    ${A3_LIBRARY_TESTS}/GainStage.cpp ${A3_LIBRARY_TESTS}/DjFilter.cpp ${A3_LIBRARY_TESTS}/ChannelStrip.cpp ${A3_LIBRARY_TESTS}/DeckStrip.cpp
     ChannelSelect.cpp StripTiming.cpp Bench.cpp CpuBench.cpp
     JuceEnvironment.cpp FftBackend.cpp Layout.cpp DecoderSummary.cpp SpatialBus.cpp SpatialTiming.cpp
     SpatialAllocation.cpp EngineConfig.cpp DualDelay.cpp ReducedOrder.cpp DelayModulation.cpp DelayEffects.cpp AmbiEncoderBus.cpp Engine.cpp

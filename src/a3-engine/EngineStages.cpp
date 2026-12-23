@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "EngineStages.h"
 #include <algorithm>
-#include "Laws.h"
 
 namespace a3
 {
@@ -30,24 +29,6 @@ void runNode (IemNode& node, juce::AudioBuffer<float>& buffer, int count)
     juce::AudioBuffer<float> view (buffer.getArrayOfWritePointers(), buffer.getNumChannels(), count);
     node.process (view);
 }
-}
-
-void GainStage::prepare (double sampleRate)
-{
-    gain.prepare (sampleRate);
-    silence.prepare (sampleRate);
-}
-
-void GainStage::set (float control)
-{
-    gain.setParameters ((float) laws::slopeVolume (control), 1.0f);
-    silence.setOpen (! laws::isSilent (control));
-}
-
-void GainStage::process (float* const* io, int numSamples, int numChannels)
-{
-    gain.process (io, numSamples, numChannels);
-    silence.process (io, numSamples, numChannels);
 }
 
 void WeightRamp::prepare (double sampleRate)

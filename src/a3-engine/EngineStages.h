@@ -5,10 +5,9 @@
 #include <utility>
 #include <vector>
 #include "Meters.h"
+#include "GainStage.h"
 #include "IemNode.h"
 #include "OutputGate.h"
-#include "PurestGain.h"
-#include "SilenceFade.h"
 #include "SpatialBus.h"
 #include "SpatialConfig.h"
 #include "ZoneDecoder.h"
@@ -17,20 +16,6 @@
 // The small stages the engine graph is built from; none allocates in process.
 namespace a3
 {
-// MASTER, BOOTH, RETURN, PHONES: a PurestGain at slopeVolume (one gain for all
-// channels, as REAPER's pair instances) and, behind it, silence at 0 (R18).
-class GainStage
-{
-public:
-    void prepare (double sampleRate);
-    void set (float control);   // wire value 0..1, latched on PurestGain's grid
-    void process (float* const* io, int numSamples, int numChannels);
-
-private:
-    PurestGain gain;
-    SilenceFade silence;
-};
-
 // A send weight (aux, cue, mix): moves linearly towards its target with a
 // fixed slope, 0 -> 1 in 10 ms (R6). The first target is taken without a ramp.
 class WeightRamp
